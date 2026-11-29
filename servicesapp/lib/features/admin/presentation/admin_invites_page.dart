@@ -38,13 +38,12 @@ class AdminInvitesPage extends ConsumerStatefulWidget {
 }
 
 class _AdminInvitesPageState extends ConsumerState<AdminInvitesPage> {
-  /// Quem assina fica lembrado enquanto o painel está aberto.
-  static String _lastSignedBy = '';
-
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _subject = TextEditingController();
-  final _signedBy = TextEditingController(text: _lastSignedBy);
+  late final _signedBy = TextEditingController(
+    text: ref.read(adminSignatureProvider),
+  );
   final _term = TextEditingController();
   final _search = TextEditingController();
 
@@ -173,7 +172,7 @@ class _AdminInvitesPageState extends ConsumerState<AdminInvitesPage> {
     try {
       await repo.sendInvite(draft);
       if (!mounted) return;
-      _lastSignedBy = _signedBy.text.trim();
+      ref.read(adminSignatureProvider.notifier).update(_signedBy.text);
       toast.show('Convite enviado para ${draft.recipientEmail.trim()}.');
       _name.clear();
       _email.clear();

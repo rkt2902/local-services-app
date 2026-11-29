@@ -69,6 +69,7 @@ import '../../features/admin/presentation/admin_funnel_page.dart';
 import '../../features/admin/presentation/admin_partner_stats_page.dart';
 import '../../features/admin/presentation/admin_map_page.dart';
 import '../../features/admin/presentation/admin_notices_page.dart';
+import '../../features/admin/presentation/admin_inbox_page.dart';
 import '../../features/admin/presentation/admin_invites_page.dart';
 import '../../features/invites/presentation/invite_optout_screen.dart';
 import '../../features/admin/presentation/admin_partners_page.dart';
@@ -309,6 +310,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               key: const ValueKey('admin-notices'),
               child: AdminNoticesPage(
                 partnerId: state.uri.queryParameters['parceiro'],
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '$adminRoutePrefix/caixa-entrada',
+            pageBuilder: (_, _) => const NoTransitionPage(
+              key: ValueKey('admin-inbox'),
+              child: AdminInboxPage(),
+            ),
+          ),
+          GoRoute(
+            path: '$adminRoutePrefix/caixa-entrada/:messageId',
+            pageBuilder: (_, state) => NoTransitionPage(
+              key: const ValueKey('admin-inbox'),
+              child: AdminInboxPage(
+                selectedId: state.pathParameters['messageId'],
               ),
             ),
           ),

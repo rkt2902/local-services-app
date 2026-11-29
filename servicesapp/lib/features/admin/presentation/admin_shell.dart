@@ -15,6 +15,7 @@ import 'widgets/admin_panel_widgets.dart';
 enum AdminSection {
   overview('Visão geral', Icons.insights_rounded, '/admin'),
   support('Caixa de suporte', Icons.support_agent_rounded, '/admin/suporte'),
+  inbox('Caixa de entrada', Icons.inbox_outlined, '/admin/caixa-entrada'),
   reports('Denúncias e reportes', Icons.flag_outlined, '/admin/denuncias'),
   jobs('Pedidos', Icons.assignment_outlined, '/admin/pedidos'),
   clients('Clientes', Icons.person_outline_rounded, '/admin/clientes'),

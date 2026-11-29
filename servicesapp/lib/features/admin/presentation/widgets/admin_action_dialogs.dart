@@ -247,6 +247,7 @@ Future<String?> showAdminCreateCaseDialog(
   String? reportId,
   AdminCaseKind initialKind = AdminCaseKind.help,
   String initialSummary = '',
+  String initialContactEmail = '',
 }) {
   return showDialog<String>(
     context: context,
@@ -268,6 +269,7 @@ Future<String?> showAdminCreateCaseDialog(
               ),
       initialKind: initialKind,
       initialSummary: initialSummary,
+      initialContactEmail: initialContactEmail,
       askEmail: personId == null && reportId == null,
     ),
   );
@@ -286,12 +288,14 @@ class _CreateCaseDialog extends StatefulWidget {
     required this.initialKind,
     required this.initialSummary,
     required this.askEmail,
+    this.initialContactEmail = '',
   });
 
   final _CreateCaseCall repositoryCall;
   final AdminCaseKind initialKind;
   final String initialSummary;
   final bool askEmail;
+  final String initialContactEmail;
 
   @override
   State<_CreateCaseDialog> createState() => _CreateCaseDialogState();
@@ -299,7 +303,7 @@ class _CreateCaseDialog extends StatefulWidget {
 
 class _CreateCaseDialogState extends State<_CreateCaseDialog> {
   late final _summary = TextEditingController(text: widget.initialSummary);
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.initialContactEmail);
   late AdminCaseKind _kind = widget.initialKind;
   bool _submitting = false;
   String? _error;

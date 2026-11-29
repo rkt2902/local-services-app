@@ -91,6 +91,12 @@
   tablet e PC.
 
 ### Administração
+- `/admin/caixa-entrada` (0086, 28/11): os emails para suporte@projardim.pt aparecem
+  no painel (o Gmail continua a recebê-los), com a conta de quem escreveu, "Abrir
+  caso", arquivar e "Responder" de suporte@ pelo Brevo, na mesma conversa; a resposta
+  entra no caso ligado. Anexos só no Gmail. **Ainda não recebe**: falta aplicar a
+  `0086`, publicar `inbox-ingest` e `inbox-reply` e ligar o Email Worker na
+  Cloudflare (SETUP, secção 11), depois de o domínio voltar.
 - `/admin/convites` (0085, 28/11): convite por email a um Profissional de cada vez,
   com 3 modelos (convite com design, convite só texto, lembrete), assunto sugerido,
   assinatura e duração opcional do Pro de fundador, pré-visualização, aviso se o

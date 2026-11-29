@@ -16,7 +16,10 @@ A `0084` (consumo de combustível e estatísticas para parceiros) está criada m
 A `0085` (convites por email no painel de admin) está criada mas **não aplicada**:
 aplicar no SQL Editor depois da `0084`.
 
-**Próxima migration nova: `0086`.** Antes de numerar, confirmar com
+A `0086` (caixa de entrada de email no painel) está criada mas **não aplicada**:
+aplicar no SQL Editor depois da `0085`.
+
+**Próxima migration nova: `0087`.** Antes de numerar, confirmar com
 `ls servicesapp/supabase/migrations` no `main`, porque threads paralelas também criam
 migrations.
 
@@ -69,6 +72,7 @@ Editor do Supabase e confirma.
 | `0083_formal_texts.sql` | Textos dos avisos, notificações e erros em tratamento formal ("O seu pedido", "Pode", "Veja") e "profissional" em vez de "jardineiro". Volta a criar 76 funções com a mesma assinatura e a lógica da última migration de cada uma, só com os textos mudados; o CSV do painel passa a ter a coluna `profissional`. Pode correr-se mais do que uma vez | **criada, não aplicada** |
 | `0084_worker_fuel_usage.sql` | Consumo de combustível do Profissional: tabelas `fuel_types` (4 tipos) e `worker_fuel_usage`, RPCs `get_my_fuel_usage` e `set_my_fuel_usage` (só `auth.uid()`), e `admin_partner_stats` para `/admin/estatisticas` com `approx_district`. Pode correr-se mais do que uma vez | **criada, não aplicada** |
 | `0085_admin_invite_emails.sql` | Convites por email a Profissionais pelo painel (`/admin/convites`): tabelas `admin_invites` (histórico, apagado aos 12 meses por cron `admin-invites-purge`) e `email_optouts` (quem não quer receber, fica sempre), RPCs `admin_invite_status`, `admin_invite_create`, `admin_invite_finish` (chamadas pela Edge Function `send-invite`), `admin_list_invites`, `admin_invite_set_optout` (todas com admin e segundo fator) e `invite_optout` (link do email, anónima, por token). Limite de 40 convites em 24 h. Pode correr-se mais do que uma vez | **criada, não aplicada** |
+| `0086_admin_inbox.sql` | Caixa de entrada no painel (`/admin/caixa-entrada`): tabelas `support_inbox` (emails para suporte@, gravados pelo Email Worker da Cloudflare via Edge Function `inbox-ingest`) e `support_inbox_replies`; `inbox_ingest` (só service_role), `admin_list_inbox`, `admin_get_inbox`, `admin_inbox_set`, `admin_inbox_link_case`, `admin_inbox_reply_create` e `admin_inbox_reply_finish` (Edge Function `inbox-reply`; resposta enviada entra no caso ligado). Limpeza aos 24 meses (cron `admin-inbox-purge`), menos casos abertos. Pode correr-se mais do que uma vez | **criada, não aplicada** |
 
 O detalhe de cada uma está no cabeçalho do próprio ficheiro e em `docs/ARCHITECTURE.md`
 secção 7.

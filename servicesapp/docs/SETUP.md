@@ -639,6 +639,57 @@ supabase functions deploy send-invite
 
 ---
 
+## 11. Caixa de entrada no painel (`/admin/caixa-entrada`, 0086)
+
+Depois da secção 10 (usa o mesmo `BREVO_API_KEY`) e com o domínio ativo e o Email
+Routing da Cloudflare a reencaminhar `suporte@` para o Gmail.
+
+- [ ] SQL Editor: correr a `0086_admin_inbox.sql` (depois da `0085`). Confirmar o cron:
+      `SELECT jobname, schedule, active FROM cron.job WHERE jobname = 'admin-inbox-purge';`
+- [ ] Gerar um segredo comprido (Git Bash: `openssl rand -hex 32`) e guardá-lo.
+- [ ] No terminal, dentro de `servicesapp/`:
+
+```bash
+supabase secrets set INBOX_WEBHOOK_SECRET=O_SEGREDO
+supabase functions deploy inbox-ingest --no-verify-jwt
+supabase functions deploy inbox-reply
+```
+
+- [ ] Email Worker, dentro de `servicesapp/cloudflare/inbox-worker/` (Node instalado):
+
+```bash
+npm install
+npx wrangler login            # conta Cloudflare do projeto, a que tem a zona projardim.pt
+npx wrangler secret put INBOX_WEBHOOK_SECRET   # colar o mesmo segredo
+npx wrangler deploy
+```
+
+- [ ] Cloudflare > Workers & Pages > `projardim-inbox` > Settings > Variables and
+      Secrets > Add: `FORWARD_TO` = o Gmail que recebe hoje o suporte (tem de estar em
+      Email Routing > Destination addresses, já está desde 13/11).
+- [ ] Cloudflare > projardim.pt > Email > Email Routing > Routing rules > a regra de
+      `suporte@projardim.pt` > Edit > Action "Send to a Worker" > `projardim-inbox`.
+      (O Worker reencaminha para o Gmail primeiro, por isso o Gmail continua a receber
+      tudo mesmo que o resto falhe.)
+
+### Testar
+
+- [ ] De outro email, escrever para suporte@projardim.pt com um anexo. Chega ao Gmail e,
+      segundos depois, aparece em `/admin/caixa-entrada` como "Por ler", com o nome do
+      anexo.
+- [ ] Escrever do email de uma conta de teste: a ficha mostra "Cliente" ou
+      "Profissional" e o botão abre a conta.
+- [ ] "Abrir caso" cria o caso com o email de contacto; o email passa a mostrar "Caso #N".
+- [ ] "Responder" chega ao remetente de suporte@projardim.pt, na mesma conversa, com o
+      original citado; a resposta aparece na ficha e no caso.
+- [ ] Arquivar tira-o da Entrada; "Marcar como por ler" volta a pôr a bolinha.
+- [ ] Se o email não aparecer: Cloudflare > Workers > `projardim-inbox` > Logs, e
+      Supabase > Edge Functions > `inbox-ingest` > Logs.
+
+**Diz ao Claude:** "Caixa de entrada a funcionar."
+
+---
+
 ## Não ligar ainda
 
 ### App links (abrir `https://<domínio>/w/...` diretamente na app instalada)

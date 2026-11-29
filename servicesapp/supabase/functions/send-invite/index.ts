@@ -25,6 +25,7 @@
 // SUPABASE_URL e SUPABASE_ANON_KEY já existem por defeito.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { brevoKey, corsHeaders, json, replyTo, sendBrevo } from "../_shared/brevo.ts";
 
 const OPTOUT_PLACEHOLDER = "{{optout_url}}";
 const TEMPLATES = new Set([
@@ -33,26 +34,8 @@ const TEMPLATES = new Set([
   "founder_reminder",
 ]);
 
-const brevoKey = Deno.env.get("BREVO_API_KEY") ?? "";
-const fromEmail = Deno.env.get("INVITE_FROM_EMAIL") ?? "suporte@projardim.pt";
-const fromName = Deno.env.get("INVITE_FROM_NAME") ?? "ProJardim";
-const replyTo = Deno.env.get("INVITE_REPLY_TO") ?? fromEmail;
 const optoutBase = (Deno.env.get("INVITE_OPTOUT_URL") ??
   "https://projardim.pt/sem-convites").replace(/\/+$/, "");
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-function json(status: number, body: Record<string, unknown>): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
 
 interface InviteRequest {
   template?: string;
@@ -127,41 +110,18 @@ Deno.serve(async (req) => {
   }
 
   const optoutUrl = `${optoutBase}?t=${row.optout_token}`;
-  let ok = false;
-  let messageId: string | null = null;
-  let errorText: string | null = null;
-  try {
-    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: {
-        "api-key": brevoKey,
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-      },
-      body: JSON.stringify({
-        sender: { name: fromName, email: fromEmail },
-        to: [{ email, name }],
-        replyTo: { email: replyTo, name: fromName },
-        subject,
-        htmlContent: html.replaceAll(OPTOUT_PLACEHOLDER, optoutUrl),
-        textContent: text.replaceAll(OPTOUT_PLACEHOLDER, optoutUrl),
-        headers: {
-          "List-Unsubscribe":
-            `<mailto:${replyTo}?subject=N%C3%A3o%20quero%20receber>, <${optoutUrl}>`,
-        },
-        tags: ["convite", template],
-      }),
-    });
-    const payload = await res.json().catch(() => ({}));
-    if (res.ok) {
-      ok = true;
-      messageId = typeof payload.messageId === "string" ? payload.messageId : null;
-    } else {
-      errorText = `Brevo ${res.status}: ${payload.message ?? res.statusText}`;
-    }
-  } catch (e) {
-    errorText = `Sem ligação ao Brevo: ${e instanceof Error ? e.message : String(e)}`;
-  }
+  const { ok, messageId, error: errorText } = await sendBrevo({
+    toEmail: email,
+    toName: name,
+    subject,
+    html: html.replaceAll(OPTOUT_PLACEHOLDER, optoutUrl),
+    text: text.replaceAll(OPTOUT_PLACEHOLDER, optoutUrl),
+    headers: {
+      "List-Unsubscribe":
+        `<mailto:${replyTo}?subject=N%C3%A3o%20quero%20receber>, <${optoutUrl}>`,
+    },
+    tags: ["convite", template],
+  });
 
   const { error: finishError } = await supabase.rpc("admin_invite_finish", {
     p_id: row.id,

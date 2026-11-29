@@ -3,6 +3,20 @@
 > Registo de decisões técnicas importantes. Memória entre sessões Browser/Code.
 > Formato: data — decisão — motivo.
 
+## 2026-11-28 — Caixa de entrada de email no painel
+
+- **Decisão (Henrique escolheu "ler e responder no painel"):** os emails para
+  suporte@projardim.pt passam por um Email Worker da Cloudflare que os reencaminha
+  para o Gmail (como antes, primeiro) e grava uma cópia na BD (`support_inbox`, 0086)
+  pela Edge Function `inbox-ingest` com um segredo partilhado. No painel,
+  `/admin/caixa-entrada` mostra-os com a conta de quem escreveu, liga-os a casos e
+  responde de suporte@ pelo Brevo na mesma conversa; a resposta entra no caso. Os
+  anexos não se guardam (só o nome): ficam no Gmail. Apagados aos 24 meses, menos os
+  de casos abertos.
+- **Motivo:** tudo num sítio com o histórico da pessoa, respostas de suporte@ e não do
+  Gmail pessoal, sem perder nada se o painel ou o Supabase falharem. Não quebra
+  "contacto só por WhatsApp", que é entre clientes e Profissionais dentro da app.
+
 ## 2026-11-28 — Convites por email a partir do painel
 
 - **Decisão:** `/admin/convites` envia convites a Profissionais por email, um
