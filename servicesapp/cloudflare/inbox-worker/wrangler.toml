@@ -2,6 +2,9 @@
 name = "projardim-inbox"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
+# Não apagar no deploy as variáveis criadas no painel (FORWARD_TO). Sem isto,
+# cada `wrangler deploy` tirava o FORWARD_TO e o Gmail deixava de receber.
+keep_vars = true
 
 [vars]
 # Endereço do projeto Supabase (o mesmo SUPABASE_URL da app) + /functions/v1/inbox-ingest

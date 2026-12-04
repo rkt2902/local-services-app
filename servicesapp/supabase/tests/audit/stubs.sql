@@ -1,6 +1,6 @@
 create schema auth; create schema storage; create schema cron; create schema extensions; create schema vault; create schema net;
 create extension pgcrypto with schema extensions;
-create table auth.users(id uuid primary key default gen_random_uuid(), email text, encrypted_password text, raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}', email_confirmed_at timestamptz, banned_until timestamptz, deleted_at timestamptz, phone text, created_at timestamptz default now(), updated_at timestamptz, last_sign_in_at timestamptz, is_anonymous boolean default false);
+create table auth.users(id uuid primary key default gen_random_uuid(), email varchar(255), encrypted_password text, raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}', email_confirmed_at timestamptz, banned_until timestamptz, deleted_at timestamptz, phone text, created_at timestamptz default now(), updated_at timestamptz, last_sign_in_at timestamptz, is_anonymous boolean default false);
 create table auth.identities(id uuid default gen_random_uuid(), user_id uuid, provider text, identity_data jsonb, email text);
 create table auth.sessions(id uuid default gen_random_uuid(), user_id uuid);
 create table auth.refresh_tokens(id bigserial, user_id text, session_id uuid, revoked boolean);
