@@ -3,6 +3,18 @@
 > Registo de decisões técnicas importantes. Memória entre sessões Browser/Code.
 > Formato: data — decisão — motivo.
 
+## 2026-12-04 — Recuperar a senha de uma conta com app autenticadora
+
+- **Decisão:** no passo "Nova senha", se a conta tem um fator TOTP verificado e a
+  sessão de recuperação é aal1 (`AuthRepository.recoveryNeedsMfaCode`), o ecrã pede
+  também o código da app autenticadora e faz `challengeAndVerify` antes do
+  `updateUser`. Os erros `insufficient_aal` e `mfa_verification_failed` passam a ter
+  mensagem própria.
+- **Motivo:** o Supabase recusa mudar a senha de uma conta com 2FA numa sessão aal1
+  (`insufficient_aal`), e a app mostrava só "Ocorreu um erro". Afeta hoje só a conta
+  de admin (0060). Nota: um alias `+admin` no Gmail é outra conta no Supabase, por
+  isso a recuperação tem de usar o email exato da conta.
+
 ## 2026-11-28 — Caixa de entrada de email no painel
 
 - **Decisão (Henrique escolheu "ler e responder no painel"):** os emails para

@@ -103,7 +103,11 @@ class PasswordResetController extends Notifier<PasswordResetState> {
   /// para formatar uma eventual exceção.
   Future<void> resendCode(String email) => _repo.requestPasswordReset(email);
 
-  Future<void> updatePassword(String newPassword) async {
+  /// Ver `AuthRepository.recoveryNeedsMfaCode`. Falso no bypass de dev,
+  /// porque aí não há sessão de recuperação.
+  bool get needsMfaCode => !_devBypassActive && _repo.recoveryNeedsMfaCode();
+
+  Future<void> updatePassword(String newPassword, {String? mfaCode}) async {
     state = const PasswordResetLoading();
     if (_devBypassActive) {
       appLog(
@@ -114,7 +118,7 @@ class PasswordResetController extends Notifier<PasswordResetState> {
       return;
     }
     try {
-      await _repo.updatePassword(newPassword);
+      await _repo.updatePassword(newPassword, mfaCode: mfaCode);
       state = const PasswordResetSuccess();
     } catch (e) {
       state = PasswordResetError(describePasswordResetError(e), _classify(e));

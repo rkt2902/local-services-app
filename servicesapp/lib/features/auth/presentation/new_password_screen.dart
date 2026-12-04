@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/password_policy.dart';
@@ -28,14 +29,22 @@ class NewPasswordScreen extends ConsumerStatefulWidget {
 class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
+  final _mfaController = TextEditingController();
   bool _passwordVisible = false;
   bool _confirmVisible = false;
+
+  /// Conta com app autenticadora (2FA): o Supabase só muda a senha depois
+  /// de um código dessa app, por isso o ecrã pede-o aqui.
+  late final bool _needsMfaCode;
 
   @override
   void initState() {
     super.initState();
+    _needsMfaCode =
+        ref.read(passwordResetControllerProvider.notifier).needsMfaCode;
     _passwordController.addListener(_onFieldChanged);
     _confirmController.addListener(_onFieldChanged);
+    _mfaController.addListener(_onFieldChanged);
   }
 
   void _onFieldChanged() => setState(() {});
@@ -44,21 +53,32 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
   void dispose() {
     _passwordController.removeListener(_onFieldChanged);
     _confirmController.removeListener(_onFieldChanged);
+    _mfaController.removeListener(_onFieldChanged);
     _passwordController.dispose();
     _confirmController.dispose();
+    _mfaController.dispose();
     super.dispose();
   }
 
   bool get _passwordsMatch =>
       _confirmController.text.isNotEmpty && _passwordController.text == _confirmController.text;
 
+  bool get _mfaCodeReady =>
+      !_needsMfaCode || RegExp(r'^\d{6}$').hasMatch(_mfaController.text.trim());
+
   void _submit() {
     final resetState = ref.read(passwordResetControllerProvider);
     final policy = evaluatePasswordPolicy(_passwordController.text);
-    if (!policy.meetsAllRules || !_passwordsMatch || resetState is PasswordResetLoading) {
+    if (!policy.meetsAllRules ||
+        !_passwordsMatch ||
+        !_mfaCodeReady ||
+        resetState is PasswordResetLoading) {
       return;
     }
-    ref.read(passwordResetControllerProvider.notifier).updatePassword(_passwordController.text);
+    ref.read(passwordResetControllerProvider.notifier).updatePassword(
+          _passwordController.text,
+          mfaCode: _needsMfaCode ? _mfaController.text.trim() : null,
+        );
   }
 
   @override
@@ -83,7 +103,8 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
 
     final policy = evaluatePasswordPolicy(_passwordController.text);
     final showMismatch = _confirmController.text.isNotEmpty && !_passwordsMatch;
-    final canSubmit = policy.meetsAllRules && _passwordsMatch && !isSubmitting;
+    final canSubmit =
+        policy.meetsAllRules && _passwordsMatch && _mfaCodeReady && !isSubmitting;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -164,6 +185,25 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
                       index: 3,
                       child: AppPasswordStrengthMeter(password: _passwordController.text),
                     ),
+                    if (_needsMfaCode) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      AppStaggeredEntrance(
+                        index: 4,
+                        child: AppTextField(
+                          controller: _mfaController,
+                          label: 'Código da app autenticadora',
+                          helperText:
+                              'Esta conta tem verificação em dois passos. '
+                              'Escreva o código de 6 dígitos da app.',
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: const [AutofillHints.oneTimeCode],
+                          maxLength: 6,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          onFieldSubmitted: (_) => _submit(),
+                        ),
+                      ),
+                    ],
                     if (inlineError != null) ...[
                       const SizedBox(height: AppSpacing.sm),
                       Container(
