@@ -15,6 +15,7 @@ const adminInviteNameMax = 80;
 const adminInviteSubjectMax = 150;
 const adminInviteSignedByMax = 60;
 const adminInviteFounderTermMax = 40;
+const adminInviteReferrerMax = 60;
 
 final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -24,31 +25,115 @@ bool adminInviteEmailLooksValid(String email) {
   return value.length <= 254 && _emailPattern.hasMatch(value);
 }
 
-/// Modelos de convite. [dbValue] é o que fica em `admin_invites.template`.
+/// A quem se dirige o convite: muda o rótulo do nome no formulário e a
+/// frase "porque recebeu este email" no rodapé.
+enum AdminInviteAudience { worker, client, partner }
+
+/// Modelos de convite, um por situação (0088). [dbValue] é o que fica em
+/// `admin_invites.template`; a lista tem de bater com
+/// `admin_invite_templates()` na BD e com a Edge Function `send-invite`.
+/// Todos saem com o desenho ProJardim (topo verde, botão, rodapé).
 enum AdminInviteTemplate {
   founderInvite(
     'founder_invite',
-    'Convite com design',
-    'O convite completo, com as vantagens, o Plano Pro de fundador e o '
-        'botão para criar a conta.',
+    'Fundador',
+    'O convite completo para Profissional fundador, com as vantagens e o '
+        'Plano Pro de fundador. Para quem ainda não conhece a ProJardim.',
+    AdminInviteAudience.worker,
+    founder: true,
   ),
-  founderInvitePlain(
-    'founder_invite_plain',
-    'Convite só texto',
-    'O mesmo convite com aspeto de email pessoal. Costuma chegar mais '
-        'vezes à caixa principal.',
+  founderAfterChat(
+    'founder_after_chat',
+    'Depois de uma conversa',
+    'Para um Profissional com quem já falou pessoalmente ou por telefone: '
+        'agradece a conversa e deixa tudo por escrito.',
+    AdminInviteAudience.worker,
+    founder: true,
+  ),
+  founderReferral(
+    'founder_referral',
+    'Recomendado',
+    'Para um Profissional cujo contacto lhe foi dado por um colega ou '
+        'cliente. Pode dizer quem o recomendou.',
+    AdminInviteAudience.worker,
+    founder: true,
   ),
   founderReminder(
     'founder_reminder',
     'Lembrete',
-    'Uma semana depois, para quem ainda não respondeu ao convite.',
+    'Uma semana depois, para quem ainda não respondeu ao convite de '
+        'fundador.',
+    AdminInviteAudience.worker,
+    founder: true,
+  ),
+  proInvite(
+    'pro_invite',
+    'Profissional',
+    'Convite normal, sem o plano de fundador. Para usar depois de fechar o '
+        'grupo de fundadores.',
+    AdminInviteAudience.worker,
+  ),
+  clientInvite(
+    'client_invite',
+    'Cliente',
+    'Para quem precisa de serviços: explica que publicar um pedido é grátis '
+        'e como funcionam as propostas.',
+    AdminInviteAudience.client,
+  ),
+  partnerInvite(
+    'partner_invite',
+    'Parceiro',
+    'Para empresas (combustível, equipamento, lojas) que podem dar '
+        'benefícios aos Profissionais Pro+.',
+    AdminInviteAudience.partner,
+  ),
+
+  /// Modelo antigo (0085), só para mostrar o histórico. Já não se envia.
+  founderInvitePlain(
+    'founder_invite_plain',
+    'Convite só texto (antigo)',
+    'Modelo antigo, substituído pelos modelos com o desenho ProJardim.',
+    AdminInviteAudience.worker,
+    founder: true,
+    legacy: true,
   );
 
-  const AdminInviteTemplate(this.dbValue, this.label, this.description);
+  const AdminInviteTemplate(
+    this.dbValue,
+    this.label,
+    this.description,
+    this.audience, {
+    this.founder = false,
+    this.legacy = false,
+  });
 
   final String dbValue;
   final String label;
   final String description;
+  final AdminInviteAudience audience;
+
+  /// Fala do Plano Pro de fundador (mostra o campo da duração).
+  final bool founder;
+
+  /// Só para o histórico: não aparece na escolha nem se envia.
+  final bool legacy;
+
+  /// Modelos que se podem escolher e enviar.
+  static List<AdminInviteTemplate> get sendable =>
+      values.where((t) => !t.legacy).toList();
+
+  /// O histórico oferece o lembrete de fundador depois destes.
+  bool get offersFounderReminder => founder && this != founderReminder;
+
+  /// Mostra o campo "Recomendado por".
+  bool get usesReferrer => this == founderReferral;
+
+  /// Rótulo do campo do nome no formulário.
+  String get nameLabel => switch (audience) {
+    AdminInviteAudience.worker => 'Nome do Profissional',
+    AdminInviteAudience.client => 'Nome do cliente',
+    AdminInviteAudience.partner => 'Nome da pessoa de contacto',
+  };
 
   static AdminInviteTemplate? fromDb(String? value) {
     for (final t in values) {
@@ -58,18 +143,44 @@ enum AdminInviteTemplate {
   }
 
   /// Assuntos sugeridos (o primeiro é o de omissão). [name] é o nome do
-  /// destinatário como foi escrito.
-  List<String> subjectOptions(String name) {
+  /// destinatário como foi escrito; [referredBy] só conta no recomendado.
+  List<String> subjectOptions(String name, {String referredBy = ''}) {
     final n = name.trim().isEmpty ? '[Nome]' : name.trim();
+    final ref = referredBy.trim();
     return switch (this) {
       founderInvite || founderInvitePlain => [
         'Convite para Profissional fundador da ProJardim',
         '$n, gostávamos de o ter na ProJardim',
         'Mais trabalho na sua zona, sem pagar por contacto',
       ],
+      founderAfterChat => [
+        'Como combinado: a ProJardim por escrito',
+        '$n, obrigado pela conversa',
+        'Convite para Profissional fundador da ProJardim',
+      ],
+      founderReferral => [
+        'Recomendaram-nos o seu trabalho',
+        if (ref.isNotEmpty) '$ref recomendou o seu trabalho',
+        '$n, um convite para a ProJardim',
+      ],
       founderReminder => [
         'Ainda tem lugar como Profissional fundador da ProJardim',
         '$n, teve oportunidade de ver o convite?',
+      ],
+      proInvite => [
+        'Convite para a ProJardim',
+        'Mais trabalho na sua zona, sem pagar por contacto',
+        '$n, um convite para a ProJardim',
+      ],
+      clientInvite => [
+        'Precisa de ajuda no jardim ou no terreno?',
+        '$n, conheça a ProJardim',
+        'Profissionais de jardim perto de si',
+      ],
+      partnerInvite => [
+        'Parceria com a ProJardim',
+        '$n, proposta de parceria com a ProJardim',
+        'Benefícios para Profissionais de jardim da sua zona',
       ],
     };
   }
@@ -84,6 +195,7 @@ class AdminInviteDraft {
     required this.subject,
     required this.signedBy,
     this.founderTerm = '',
+    this.referredBy = '',
   });
 
   final AdminInviteTemplate template;
@@ -97,6 +209,9 @@ class AdminInviteDraft {
   /// Duração do Pro de fundador, ex.: "durante 12 meses". Vazio = não diz.
   final String founderTerm;
 
+  /// Quem deu o contacto (só no modelo "Recomendado"). Vazio = "um colega".
+  final String referredBy;
+
   /// Pronto a enviar: tudo o que a BD vai validar outra vez.
   bool get isComplete {
     final name = recipientName.trim();
@@ -109,7 +224,9 @@ class AdminInviteDraft {
         subj.length <= adminInviteSubjectMax &&
         signer.length >= 2 &&
         signer.length <= adminInviteSignedByMax &&
-        founderTerm.trim().length <= adminInviteFounderTermMax;
+        founderTerm.trim().length <= adminInviteFounderTermMax &&
+        referredBy.trim().length <= adminInviteReferrerMax &&
+        !template.legacy;
   }
 }
 
@@ -119,7 +236,6 @@ class AdminInviteMessage {
   const AdminInviteMessage({
     required this.template,
     required this.subject,
-    required this.designed,
     required this.greeting,
     required this.paragraphs,
     required this.signOff,
@@ -135,6 +251,7 @@ class AdminInviteMessage {
     this.founderTitle,
     this.founderBody,
     this.ctaLabel,
+    this.ctaUrl,
     this.ctaHint,
     this.closingParagraphs = const [],
   });
@@ -142,9 +259,6 @@ class AdminInviteMessage {
   final AdminInviteTemplate template;
   final String subject;
 
-  /// `true`: topo verde, vantagens, caixa dourada e botão. `false`: aspeto
-  /// de email pessoal, só texto.
-  final bool designed;
   final String? kicker;
   final String? heading;
   final String greeting;
@@ -154,6 +268,9 @@ class AdminInviteMessage {
   final String? founderTitle;
   final String? founderBody;
   final String? ctaLabel;
+
+  /// Para onde vai o botão. Vazio: o site.
+  final String? ctaUrl;
   final String? ctaHint;
   final List<String> closingParagraphs;
   final String signOff;
@@ -170,7 +287,9 @@ class AdminInviteMessage {
   /// HTML do email. Com [optoutUrl] por omissão leva o marcador que a Edge
   /// Function troca.
   String toHtml({String optoutUrl = adminInviteOptoutPlaceholder}) =>
-      designed ? _designedHtml(optoutUrl) : _plainHtml(optoutUrl);
+      _designedHtml(optoutUrl);
+
+  String get _ctaHref => ctaUrl ?? siteUrl;
 
   /// Versão só texto (vai sempre junto com o HTML).
   String toText({String optoutUrl = adminInviteOptoutPlaceholder}) {
@@ -197,7 +316,7 @@ class AdminInviteMessage {
     }
     if (ctaLabel != null) {
       out
-        ..writeln('$ctaLabel: $siteUrl')
+        ..writeln('$ctaLabel: $_ctaHref')
         ..writeln();
     }
     for (final p in closingParagraphs) {
@@ -276,7 +395,7 @@ class AdminInviteMessage {
       )
       ..write('<p style="margin:0 0 14px;">${_esc(greeting)}</p>');
     for (final p in paragraphs) {
-      b.write('<p style="margin:0 0 14px;">${_esc(p)}</p>');
+      b.write('<p style="margin:0 0 14px;">${_linkSite(_esc(p), primary)}</p>');
     }
     b.write('</td></tr>');
     if (benefits.isNotEmpty) {
@@ -319,7 +438,7 @@ class AdminInviteMessage {
       );
     }
     if (ctaLabel != null) {
-      final url = _esc(siteUrl);
+      final url = _esc(_ctaHref);
       b.write(
         '<tr><td align="center" style="padding:26px 32px 6px;">'
         '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
@@ -341,7 +460,7 @@ class AdminInviteMessage {
       'color:$text;">',
     );
     for (final p in closingParagraphs) {
-      b.write('<p style="margin:0 0 14px;">${_esc(p)}</p>');
+      b.write('<p style="margin:0 0 14px;">${_linkSite(_esc(p), primary)}</p>');
     }
     b
       ..write('<p style="margin:0 0 4px;">${_esc(signOff)}</p>')
@@ -360,46 +479,11 @@ class AdminInviteMessage {
     return b.toString();
   }
 
-  String _plainHtml(String optoutUrl) {
-    final text = cssHex(AppColors.textPrimary);
-    final muted = cssHex(AppColors.textSecondary);
-    final b = StringBuffer()
-      ..write('<!doctype html><html lang="pt-PT"><head><meta charset="utf-8">')
-      ..write('<title>${_esc(subject)}</title></head>')
-      ..write(
-        '<body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;'
-        'font-size:15px;line-height:23px;color:$text;">',
-      )
-      ..write('<p style="margin:0 0 14px;">${_esc(greeting)}</p>');
-    for (final p in paragraphs) {
-      b.write('<p style="margin:0 0 14px;">${_linkSite(_esc(p), text)}</p>');
-    }
-    b
-      ..write('<p style="margin:0 0 2px;">${_esc(signOff)}</p>')
-      ..write('<p style="margin:0 0 20px;">${_esc(signedBy)}');
-    for (final line in signatureLines) {
-      b.write('<br>${_linkSite(_esc(line), text)}');
-    }
-    b
-      ..write('</p>')
-      ..write(
-        '<p style="margin:0;font-size:12px;line-height:18px;color:$muted;">',
-      )
-      ..write(_footerHtml(optoutUrl, muted, includeContacts: false))
-      ..write('</p></body></html>');
-    return b.toString();
-  }
-
-  String _footerHtml(
-    String optoutUrl,
-    String color, {
-    bool includeContacts = true,
-  }) {
-    final lines = includeContacts ? footerLines : footerLines.skip(1);
+  String _footerHtml(String optoutUrl, String color) {
     final link =
         '<a href="${_esc(optoutUrl)}" style="color:$color;'
         'text-decoration:underline;">$optoutLabel</a>.';
-    return [...lines.map(_esc), link].join('<br>');
+    return [...footerLines.map(_esc), link].join('<br>');
   }
 
   /// Torna "projardim.pt" (sozinho no texto) num link para o site.
@@ -423,6 +507,10 @@ String _esc(String value) => value
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
 
+/// Link do WhatsApp da ProJardim (botão do convite a parceiros).
+String get adminInviteWhatsAppUrl =>
+    'https://wa.me/351${adminInviteWhatsApp.replaceAll(' ', '')}';
+
 /// Monta o convite a partir do que o admin preencheu.
 AdminInviteMessage buildAdminInvite(
   AdminInviteDraft draft, {
@@ -441,29 +529,96 @@ AdminInviteMessage buildAdminInvite(
       ? '[O seu nome]'
       : draft.signedBy.trim();
   final term = draft.founderTerm.trim();
+  final referrer = draft.referredBy.trim();
   final pro = term.isEmpty ? 'o Plano Pro grátis' : 'o Plano Pro grátis $term';
   final greeting = 'Bom dia, $name.';
   final subject = draft.subject.trim();
   final footerContacts =
       'ProJardim · $label · $support · WhatsApp $adminInviteWhatsApp';
-  const why =
+  final why = switch (draft.template.audience) {
+    AdminInviteAudience.worker =>
       'Recebeu este email porque achamos que a ProJardim pode ser útil ao '
-      'seu trabalho. Se não quiser receber mais mensagens nossas, basta '
-      'responder com "não" ou usar o link:';
-  final plainSignature = [
-    'ProJardim · $label',
-    'WhatsApp $adminInviteWhatsApp · $support',
+          'seu trabalho. Se não quiser receber mais mensagens nossas, basta '
+          'responder com "não" ou usar o link:',
+    AdminInviteAudience.client =>
+      'Recebeu este email porque achamos que a ProJardim lhe pode ser útil. '
+          'Se não quiser receber mais mensagens nossas, basta responder com '
+          '"não" ou usar o link:',
+    AdminInviteAudience.partner =>
+      'Recebeu este email porque achamos que uma parceria pode interessar à '
+          'sua empresa. Se não quiser receber mais mensagens nossas, basta '
+          'responder com "não" ou usar o link:',
+  };
+  final footer = [footerContacts, why];
+  const signature = ['ProJardim'];
+  const signOff = 'Com os melhores cumprimentos,';
+
+  const whatIsIt =
+      'A ProJardim é uma app que liga clientes a Profissionais de jardim, '
+      'terrenos, agricultura e floresta. O cliente publica o que precisa, os '
+      'Profissionais da zona recebem o aviso e enviam a sua proposta. Depois, '
+      'tudo se combina pelo WhatsApp, como já faz hoje.';
+  const workerBenefitsTitle = 'O que a ProJardim oferece';
+  const workerBenefits = [
+    'Pedidos de clientes perto de si, dos serviços que escolher',
+    'Sem pagar por contacto e sem comissões sobre o trabalho',
+    'Propostas por hora, valor fechado ou por dias',
+    'Agenda, pedidos de ajudantes e avaliações dos clientes',
+    'Cartão com QR para os clientes que já tem lhe pedirem trabalho pela app',
   ];
+  final founderTitle = 'Como fundador, tem $pro.';
+  const founderBody =
+      'Trabalhos sem limite, selo Pro no perfil, cartão em PDF e painel de '
+      'ganhos. Em troca, pedimos apenas que use a app e nos diga o que falta.';
+  const workerCta = 'Criar a minha conta';
+  final workerCtaHint = 'Ou abra $label no telemóvel e escolha "Profissional".';
+  final founderClosing =
+      'Depois de criar a conta, basta responder a este email ou enviar uma '
+      'mensagem para o WhatsApp $adminInviteWhatsApp para ativarmos o plano '
+      'de fundador. Se preferir, também lhe podemos mostrar a app '
+      'pessoalmente ou numa chamada rápida.';
+
+  AdminInviteMessage message({
+    required String kicker,
+    required String heading,
+    required List<String> paragraphs,
+    String? benefitsTitle,
+    List<String> benefits = const [],
+    bool withFounderBox = false,
+    required String ctaLabel,
+    String? ctaUrl,
+    String? ctaHint,
+    List<String> closingParagraphs = const [],
+    String signOffText = signOff,
+  }) => AdminInviteMessage(
+    template: draft.template,
+    subject: subject,
+    kicker: kicker,
+    heading: heading,
+    greeting: greeting,
+    paragraphs: paragraphs,
+    benefitsTitle: benefitsTitle,
+    benefits: benefits,
+    founderTitle: withFounderBox ? founderTitle : null,
+    founderBody: withFounderBox ? founderBody : null,
+    ctaLabel: ctaLabel,
+    ctaUrl: ctaUrl,
+    ctaHint: ctaHint,
+    closingParagraphs: closingParagraphs,
+    signOff: signOffText,
+    signedBy: signer,
+    signatureLines: signature,
+    footerLines: footer,
+    siteUrl: url,
+    siteLabel: label,
+  );
 
   switch (draft.template) {
     case AdminInviteTemplate.founderInvite:
-      return AdminInviteMessage(
-        template: draft.template,
-        subject: subject,
-        designed: true,
+    case AdminInviteTemplate.founderInvitePlain:
+      return message(
         kicker: 'Convite · Profissional fundador',
         heading: 'Mais trabalho na sua zona, sem pagar por cada contacto.',
-        greeting: greeting,
         paragraphs: const [
           'Estamos a lançar a ProJardim, uma app que liga clientes a '
               'Profissionais de jardim, terrenos, agricultura e floresta. O '
@@ -474,86 +629,146 @@ AdminInviteMessage buildAdminInvite(
               'de Profissionais fundadores. Gostávamos muito que fizesse parte '
               'dele.',
         ],
-        benefitsTitle: 'O que a ProJardim oferece',
-        benefits: const [
-          'Pedidos de clientes perto de si, dos serviços que escolher',
-          'Sem pagar por contacto e sem comissões sobre o trabalho',
-          'Propostas por hora, valor fechado ou por dias',
-          'Agenda, pedidos de ajudantes e avaliações dos clientes',
-          'Cartão com QR para os clientes que já tem lhe pedirem trabalho '
-              'pela app',
-        ],
-        founderTitle: 'Como fundador, tem $pro.',
-        founderBody:
-            'Trabalhos sem limite, selo Pro no perfil, cartão em PDF e painel '
-            'de ganhos. Em troca, pedimos apenas que use a app e nos diga o '
-            'que falta.',
-        ctaLabel: 'Criar a minha conta',
-        ctaHint: 'Ou abra $label no telemóvel e escolha "Profissional".',
-        closingParagraphs: [
-          'Depois de criar a conta, basta responder a este email ou enviar '
-              'uma mensagem para o WhatsApp $adminInviteWhatsApp para '
-              'ativarmos o plano de fundador. Se preferir, também lhe podemos '
-              'mostrar a app pessoalmente ou numa chamada rápida.',
-        ],
-        signOff: 'Com os melhores cumprimentos,',
-        signedBy: signer,
-        signatureLines: const ['ProJardim'],
-        footerLines: [footerContacts, why],
-        siteUrl: url,
-        siteLabel: label,
+        benefitsTitle: workerBenefitsTitle,
+        benefits: workerBenefits,
+        withFounderBox: true,
+        ctaLabel: workerCta,
+        ctaHint: workerCtaHint,
+        closingParagraphs: [founderClosing],
       );
-    case AdminInviteTemplate.founderInvitePlain:
-      return AdminInviteMessage(
-        template: draft.template,
-        subject: subject,
-        designed: false,
-        greeting: greeting,
-        paragraphs: [
-          'Estamos a lançar a ProJardim, uma app que liga clientes a '
-              'Profissionais de jardim, terrenos, agricultura e floresta. O '
-              'cliente publica o que precisa, os Profissionais da zona recebem '
-              'o aviso e enviam a sua proposta. Depois, tudo se combina pelo '
-              'WhatsApp.',
-          'Não se paga por contacto nem há comissões sobre o trabalho. O '
-              'Profissional escolhe se cobra por hora, por valor fechado ou '
-              'por dias, e tem ainda agenda, pedidos de ajudantes, avaliações '
-              'e um cartão com QR para os clientes que já tem.',
-          'Antes de abrirmos ao público, queremos um pequeno grupo de '
-              'Profissionais fundadores, com $pro. Gostávamos muito que '
-              'fizesse parte dele.',
-          'Pode criar a conta em $label e escolher "Profissional". Depois '
-              'basta responder a este email ou enviar mensagem para o '
-              'WhatsApp $adminInviteWhatsApp para ativarmos o plano de '
-              'fundador.',
+    case AdminInviteTemplate.founderAfterChat:
+      return message(
+        kicker: 'Convite · Profissional fundador',
+        heading: 'Obrigado pela conversa. Fica aqui tudo por escrito.',
+        paragraphs: const [
+          'Foi um gosto falar consigo. Como combinado, deixo aqui o resumo da '
+              'ProJardim, para ver com calma.',
+          whatIsIt,
+          'Antes de abrirmos ao público, estamos a juntar um pequeno grupo de '
+              'Profissionais fundadores, e gostávamos muito de contar consigo.',
         ],
-        signOff: 'Com os melhores cumprimentos,',
-        signedBy: signer,
-        signatureLines: plainSignature,
-        footerLines: [footerContacts, why],
-        siteUrl: url,
-        siteLabel: label,
+        benefitsTitle: workerBenefitsTitle,
+        benefits: workerBenefits,
+        withFounderBox: true,
+        ctaLabel: workerCta,
+        ctaHint: workerCtaHint,
+        closingParagraphs: [
+          'Se surgir alguma dúvida ao criar a conta, basta responder a este '
+              'email ou enviar mensagem para o WhatsApp $adminInviteWhatsApp. '
+              'Depois ativamos logo o plano de fundador.',
+        ],
+      );
+    case AdminInviteTemplate.founderReferral:
+      return message(
+        kicker: 'Convite · Profissional fundador',
+        heading: 'Recomendaram-nos o seu trabalho.',
+        paragraphs: [
+          referrer.isEmpty
+              ? 'Um colega deu-nos o seu contacto e falou bem do seu trabalho. '
+                    'Por isso, queremos deixar-lhe um convite pessoal.'
+              : '$referrer deu-nos o seu contacto e falou bem do seu '
+                    'trabalho. Por isso, queremos deixar-lhe um convite '
+                    'pessoal.',
+          whatIsIt,
+          'Antes de abrirmos ao público, estamos a juntar um pequeno grupo de '
+              'Profissionais fundadores. Gostávamos muito que fizesse parte '
+              'dele.',
+        ],
+        benefitsTitle: workerBenefitsTitle,
+        benefits: workerBenefits,
+        withFounderBox: true,
+        ctaLabel: workerCta,
+        ctaHint: workerCtaHint,
+        closingParagraphs: [founderClosing],
       );
     case AdminInviteTemplate.founderReminder:
-      return AdminInviteMessage(
-        template: draft.template,
-        subject: subject,
-        designed: false,
-        greeting: greeting,
-        paragraphs: [
+      return message(
+        kicker: 'Lembrete · Profissional fundador',
+        heading: 'Ainda tem lugar no grupo de fundadores.',
+        paragraphs: const [
           'Escrevo só para saber se teve oportunidade de ver o convite para a '
               'ProJardim. Ainda temos lugar no grupo de Profissionais '
-              'fundadores, com $pro.',
-          'Se for mais fácil, podemos mostrar a app em 10 minutos, '
-              'pessoalmente ou por chamada. A conta cria-se em $label, '
-              'escolhendo "Profissional".',
+              'fundadores.',
         ],
-        signOff: 'Obrigado,',
-        signedBy: signer,
-        signatureLines: plainSignature,
-        footerLines: [footerContacts, why],
-        siteUrl: url,
-        siteLabel: label,
+        withFounderBox: true,
+        ctaLabel: workerCta,
+        ctaHint: workerCtaHint,
+        closingParagraphs: const [
+          'Se for mais fácil, podemos mostrar a app em 10 minutos, '
+              'pessoalmente ou por chamada. Basta responder a este email.',
+        ],
+        signOffText: 'Obrigado,',
+      );
+    case AdminInviteTemplate.proInvite:
+      return message(
+        kicker: 'Convite · Profissionais',
+        heading: 'Mais trabalho na sua zona, sem pagar por cada contacto.',
+        paragraphs: const [
+          whatIsIt,
+          'Criar a conta é grátis. O Plano Grátis inclui até 5 trabalhos novos '
+              'por mês, agenda e cartão com QR. Se precisar de mais, pode '
+              'passar ao Plano Pro quando quiser.',
+        ],
+        benefitsTitle: workerBenefitsTitle,
+        benefits: workerBenefits,
+        ctaLabel: workerCta,
+        ctaHint: workerCtaHint,
+        closingParagraphs: [
+          'Se tiver dúvidas, basta responder a este email ou enviar mensagem '
+              'para o WhatsApp $adminInviteWhatsApp. Também lhe podemos '
+              'mostrar a app numa chamada rápida.',
+        ],
+      );
+    case AdminInviteTemplate.clientInvite:
+      return message(
+        kicker: 'Convite · Clientes',
+        heading: 'Profissionais de jardim e terrenos perto de si.',
+        paragraphs: const [
+          'A ProJardim é uma app gratuita para quem precisa de serviços de '
+              'jardim, terrenos, agricultura ou floresta. Descreva o que '
+              'precisa, os Profissionais da zona enviam as suas propostas e '
+              'escolhe a que preferir.',
+        ],
+        benefitsTitle: 'Como funciona',
+        benefits: const [
+          'Publicar um pedido é grátis e demora poucos minutos',
+          'Recebe propostas de Profissionais da sua zona',
+          'Vê as avaliações de outros clientes antes de escolher',
+          'Combina os detalhes diretamente pelo WhatsApp',
+          'Sem compromisso: só aceita a proposta que lhe convier',
+        ],
+        ctaLabel: 'Publicar um pedido',
+        ctaHint: 'Ou abra $label no telemóvel e escolha "Cliente".',
+        closingParagraphs: const [
+          'Se tiver alguma dúvida, basta responder a este email.',
+        ],
+      );
+    case AdminInviteTemplate.partnerInvite:
+      return message(
+        kicker: 'Convite · Parceiros',
+        heading: 'Chegue aos Profissionais de jardim e floresta da sua zona.',
+        paragraphs: const [
+          'A ProJardim é uma app que liga clientes a Profissionais de jardim, '
+              'terrenos, agricultura e floresta.',
+          'Os Profissionais com Plano Pro+ têm acesso a benefícios de '
+              'parceiros: descontos e condições especiais em combustível, '
+              'equipamento, ferramentas e outros produtos de que precisam no '
+              'dia a dia. Gostávamos que a sua empresa fosse um desses '
+              'parceiros.',
+        ],
+        benefitsTitle: 'O que ganha como parceiro',
+        benefits: const [
+          'A sua empresa aparece na app aos Profissionais da zona',
+          'Clientes profissionais, que compram com regularidade',
+          'As condições do benefício são definidas por si',
+          'Avisamos os Profissionais quando entra um parceiro novo',
+        ],
+        ctaLabel: 'Falar connosco pelo WhatsApp',
+        ctaUrl: adminInviteWhatsAppUrl,
+        closingParagraphs: const [
+          'Se preferir, basta responder a este email e marcamos uma conversa '
+              'curta, pessoalmente ou por telefone.',
+        ],
       );
   }
 }

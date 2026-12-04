@@ -2,16 +2,16 @@
 
 ## Estado a 2026-12-04
 
-**As migrations até à `0086` estão aplicadas na BD viva** (projeto
+**As migrations até à `0087` estão aplicadas na BD viva** (projeto
 `twpflvcoyeiysnychkom`): até à `0077` confirmado pelo Henrique a 2026-11-13, a `0078`
-corrida a 2026-11-16, da `0079` à `0082` a 2026-11-17 e da `0083` à `0086` confirmadas a
-2026-12-04. A `0050` nunca foi usada (o número ficou reservado para uma thread que não
-chegou a criar a migration).
+corrida a 2026-11-16, da `0079` à `0082` a 2026-11-17, da `0083` à `0086` confirmadas a
+2026-12-04 e a `0087` aplicada a 2026-12-04. A `0050` nunca foi usada (o número ficou
+reservado para uma thread que não chegou a criar a migration).
 
-A `0087` (corrige a lista de Clientes do painel: email `varchar` numa coluna `text`)
-está criada mas **não aplicada**: aplicar no SQL Editor depois da `0086`.
+A `0088` (modelos de convite por situação) está criada mas **não aplicada**: aplicar
+no SQL Editor depois da `0087`, antes de publicar a nova `send-invite`.
 
-**Próxima migration nova: `0088`.** Antes de numerar, confirmar com
+**Próxima migration nova: `0089`.** Antes de numerar, confirmar com
 `ls servicesapp/supabase/migrations` no `main`, porque threads paralelas também criam
 migrations.
 
@@ -65,7 +65,8 @@ Editor do Supabase e confirma.
 | `0084_worker_fuel_usage.sql` | Consumo de combustível do Profissional: tabelas `fuel_types` (4 tipos) e `worker_fuel_usage`, RPCs `get_my_fuel_usage` e `set_my_fuel_usage` (só `auth.uid()`), e `admin_partner_stats` para `/admin/estatisticas` com `approx_district`. Pode correr-se mais do que uma vez | aplicada (2026-12-04) |
 | `0085_admin_invite_emails.sql` | Convites por email a Profissionais pelo painel (`/admin/convites`): tabelas `admin_invites` (histórico, apagado aos 12 meses por cron `admin-invites-purge`) e `email_optouts` (quem não quer receber, fica sempre), RPCs `admin_invite_status`, `admin_invite_create`, `admin_invite_finish` (chamadas pela Edge Function `send-invite`), `admin_list_invites`, `admin_invite_set_optout` (todas com admin e segundo fator) e `invite_optout` (link do email, anónima, por token). Limite de 40 convites em 24 h. Pode correr-se mais do que uma vez | aplicada (2026-12-04) |
 | `0086_admin_inbox.sql` | Caixa de entrada no painel (`/admin/caixa-entrada`): tabelas `support_inbox` (emails para suporte@, gravados pelo Email Worker da Cloudflare via Edge Function `inbox-ingest`) e `support_inbox_replies`; `inbox_ingest` (só service_role), `admin_list_inbox`, `admin_get_inbox`, `admin_inbox_set`, `admin_inbox_link_case`, `admin_inbox_reply_create` e `admin_inbox_reply_finish` (Edge Function `inbox-reply`; resposta enviada entra no caso ligado). Limpeza aos 24 meses (cron `admin-inbox-purge`), menos casos abertos. Pode correr-se mais do que uma vez | aplicada (2026-12-04) |
-| `0087_fix_admin_list_clients.sql` | Corrige `admin_list_clients` (lista de Clientes do painel não carregava: `auth.users.email` é `varchar(255)` e o `RETURNS TABLE` diz `text`, erro 42804). Só acrescenta `::text`; mesma forma, `CREATE OR REPLACE` | **criada, não aplicada** |
+| `0087_fix_admin_list_clients.sql` | Corrige `admin_list_clients` (lista de Clientes do painel não carregava: `auth.users.email` é `varchar(255)` e o `RETURNS TABLE` diz `text`, erro 42804). Só acrescenta `::text`; mesma forma, `CREATE OR REPLACE` | aplicada (2026-12-04) |
+| `0088_admin_invite_situations.sql` | Modelos de convite por situação: `admin_invite_templates()` (fundador, depois de uma conversa, recomendado, lembrete, Profissional, cliente, parceiro), CHECK de `admin_invites.template` (aceita ainda o antigo `founder_invite_plain` no histórico) e `admin_invite_create` a usar a lista (mesma forma, `CREATE OR REPLACE`). Pode correr-se mais do que uma vez | **criada, não aplicada** |
 
 O detalhe de cada uma está no cabeçalho do próprio ficheiro e em `docs/ARCHITECTURE.md`
 secção 7.
