@@ -1,0 +1,10 @@
+# Email Worker da caixa de entrada (ver README.md e docs/SETUP.md, secção 11).
+name = "projardim-inbox"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+[vars]
+# Endereço do projeto Supabase (o mesmo SUPABASE_URL da app) + /functions/v1/inbox-ingest
+INGEST_URL = "https://twpflvcoyeiysnychkom.supabase.co/functions/v1/inbox-ingest"
+# FORWARD_TO define-se no painel da Cloudflare (Settings > Variables), não aqui,
+# para o Gmail não ficar no repositório.

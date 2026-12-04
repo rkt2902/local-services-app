@@ -3,19 +3,38 @@
 > Registo de decisões técnicas importantes. Memória entre sessões Browser/Code.
 > Formato: data — decisão — motivo.
 
-## 2026-11-27 — Web sai do Netlify para o Cloudflare Pages
+## 2026-11-28 — Caixa de entrada de email no painel
 
-- **Decisão:** o workflow "Deploy web" publica no Cloudflare Pages (projeto
-  `projardim`, criado pelo próprio workflow) com `wrangler pages deploy`, e o domínio
-  `projardim.pt` (e `www`) liga-se ao projeto em Custom domains. Secrets novos
-  `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`; saem `NETLIFY_*` e
-  `web/_redirects`; entra `web/_headers` (sem cache no index.html e no service worker).
-  `APP_PUBLIC_URL` passa a `https://projardim.pt` por omissão e uma variável antiga
-  com `netlify.app` é ignorada. Continua só à mão.
-- **Motivo:** a 27/11 o projardim.pt estava em baixo e o `netlify.app` funcionava; o
-  deploy ia bem para o Netlify, o problema estava na ligação do domínio ao site. O DNS
-  já estava na Cloudflare, por isso alojar lá tira um intermediário e o Henrique não
-  queria continuar no Netlify (créditos por deploy).
+- **Decisão (Henrique escolheu "ler e responder no painel"):** os emails para
+  suporte@projardim.pt passam por um Email Worker da Cloudflare que os reencaminha
+  para o Gmail (como antes, primeiro) e grava uma cópia na BD (`support_inbox`, 0086)
+  pela Edge Function `inbox-ingest` com um segredo partilhado. No painel,
+  `/admin/caixa-entrada` mostra-os com a conta de quem escreveu, liga-os a casos e
+  responde de suporte@ pelo Brevo na mesma conversa; a resposta entra no caso. Os
+  anexos não se guardam (só o nome): ficam no Gmail. Apagados aos 24 meses, menos os
+  de casos abertos.
+- **Motivo:** tudo num sítio com o histórico da pessoa, respostas de suporte@ e não do
+  Gmail pessoal, sem perder nada se o painel ou o Supabase falharem. Não quebra
+  "contacto só por WhatsApp", que é entre clientes e Profissionais dentro da app.
+
+## 2026-11-28 — Convites por email a partir do painel
+
+- **Decisão:** `/admin/convites` envia convites a Profissionais por email, um
+  destinatário de cada vez, com 3 modelos (convite com design, só texto, lembrete)
+  tirados dos materiais de marketing. Os modelos vivem em Dart
+  (`admin_invite_templates.dart`): a mesma estrutura dá o HTML, o texto e a
+  pré-visualização, e os testes correm no CI. O envio é pela Edge Function
+  `send-invite` (API transacional do Brevo, chave em segredo do Supabase), que
+  regista o envio com o JWT do admin antes de enviar. Remetente e Reply-To
+  `suporte@projardim.pt`. Limite de 40 por dia, mesmo modelo ao mesmo email só uma
+  vez em 24 h. Cada email leva o link `/sem-convites?t=<token>` e o cabeçalho
+  `List-Unsubscribe`; quem pede fica em `email_optouts` para sempre e a BD recusa
+  novos envios. O histórico apaga-se aos 12 meses.
+- **Motivo:** o Henrique queria mandar os convites já com os modelos prontos, sem
+  copiar e colar no Gmail. RGPD: só contactos introduzidos à mão, forma simples de
+  deixar de receber e registo mínimo (o registo do admin guarda só o domínio do
+  email). Isto não muda a regra "contacto só por WhatsApp" entre clientes e
+  Profissionais: é um email da ProJardim a quem ainda não tem conta.
 
 ## 2026-11-26 — Consumo de combustível no registo do Profissional
 

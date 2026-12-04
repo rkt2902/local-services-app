@@ -4,6 +4,8 @@ import '../../../core/constants/enums.dart';
 import '../../auth/application/auth_providers.dart';
 import '../data/admin_account_models.dart';
 import '../data/admin_growth_models.dart';
+import '../data/admin_inbox_models.dart';
+import '../data/admin_invite_models.dart';
 import '../data/admin_partner_stats_models.dart';
 import '../data/admin_models.dart';
 import '../data/admin_partner_models.dart';
@@ -232,6 +234,40 @@ final adminFunnelProvider = FutureProvider.autoDispose
 final adminNoticesProvider = FutureProvider.autoDispose<List<AdminNoticeRow>>(
   (ref) => ref.read(adminRepositoryProvider).fetchNotices(),
 );
+
+// ── Convites por email (0085) ─────────────────────────────────────
+
+/// Histórico de convites; o argumento é a pesquisa (nome ou email).
+final adminInvitesProvider = FutureProvider.autoDispose
+    .family<List<AdminInviteRow>, String>(
+      (ref, search) =>
+          ref.read(adminRepositoryProvider).fetchInvites(search: search),
+    );
+
+/// Quem assina os emails do painel (convites e respostas). Fica lembrado
+/// enquanto o painel está aberto.
+class AdminSignatureNotifier extends Notifier<String> {
+  @override
+  String build() => '';
+
+  void update(String value) => state = value.trim();
+}
+
+final adminSignatureProvider = NotifierProvider<AdminSignatureNotifier, String>(
+  AdminSignatureNotifier.new,
+);
+
+// ── Caixa de entrada (0086) ───────────────────────────────────────
+
+final adminInboxProvider = FutureProvider.autoDispose
+    .family<List<AdminInboxItem>, AdminInboxQuery>(
+      (ref, query) => ref.read(adminRepositoryProvider).fetchInbox(query),
+    );
+
+final adminInboxMessageProvider = FutureProvider.autoDispose
+    .family<AdminInboxMessage, String>(
+      (ref, id) => ref.read(adminRepositoryProvider).fetchInboxMessage(id),
+    );
 
 // ── Parceiros e zonas (0082) ──────────────────────────────────────
 
