@@ -678,6 +678,17 @@ npx wrangler deploy
 - [ ] Arquivar tira-o da Entrada; "Marcar como por ler" volta a pôr a bolinha.
 - [ ] Se o email não aparecer: Cloudflare > Workers > `projardim-inbox` > Logs, e
       Supabase > Edge Functions > `inbox-ingest` > Logs.
+      - Nada nos logs do Worker: a regra de `suporte@` ainda está em "Send to an email"
+        (o Gmail recebe na mesma, mas o painel não).
+      - `inbox-ingest 401`: o segredo não é igual nos dois lados, ou a função foi
+        publicada sem `--no-verify-jwt` (publicar outra vez com a flag).
+      - `inbox-ingest 404`: a função não está publicada, ou o `INGEST_URL` está errado.
+
+Desde 04/12 o Worker lê o email antes de o reencaminhar (o stream só se lê uma vez) e o
+`wrangler.toml` tem `keep_vars = true`, para um `npx wrangler deploy` novo não apagar o
+`FORWARD_TO`. Se o Worker já tinha sido publicado antes disto, publicar outra vez
+(`git pull` e `npx wrangler deploy` dentro da pasta do Worker) e confirmar que o
+`FORWARD_TO` continua lá.
 
 **Diz ao Claude:** "Caixa de entrada a funcionar."
 

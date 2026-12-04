@@ -6,7 +6,7 @@ Resultados e explicação em `docs/systematic-debugging-audit/` (03, 04 e 07).
 
 ## Ficheiros
 
-- `stubs.sql`: o mínimo de `auth`, `storage`, `cron`, `vault` e `net` que o Supabase dá e o Postgres simples não tem.
+- `stubs.sql` (`auth.users.email` é `varchar(255)` como no Supabase, desde 04/12, para apanhar erros de tipo no `RETURNS TABLE`): o mínimo de `auth`, `storage`, `cron`, `vault` e `net` que o Supabase dá e o Postgres simples não tem.
 - `00_lib.sql`: asserções (`audit.ok`, `audit.err`, `audit.eq`, `audit.val`) e `t_as(uid)` / `t_aal2(uid)` para mudar de pessoa.
 - `10_flows.sql`: 162 asserções, um bloco por fluxo (T-PROF, T-JOB, T-DISC, T-PROP, T-HELP, T-RESCH, T-EXEC, T-RATE, T-CANC, T-EDIT, T-PLAN, T-ADM, T-NOTIF, T-PUSH, T-AG, T-FLEET, T-CARD, T-STOR, T-CRON, T-DEL).
 - `30_findings.sql`: regressão dos bugs corrigidos na 0074 (F-002, F-003, F-004, F-006, F-007, F-008). Corre depois do `10_flows.sql`.

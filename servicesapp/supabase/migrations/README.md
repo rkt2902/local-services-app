@@ -1,25 +1,17 @@
 # supabase/migrations
 
-## Estado a 2026-11-17
+## Estado a 2026-12-04
 
-**As migrations até à `0082` estão aplicadas na BD viva** (projeto
+**As migrations até à `0086` estão aplicadas na BD viva** (projeto
 `twpflvcoyeiysnychkom`): até à `0077` confirmado pelo Henrique a 2026-11-13, a `0078`
-corrida a 2026-11-16 e da `0079` à `0082` a 2026-11-17. A `0050` nunca foi usada (o
-número ficou reservado para uma thread que não chegou a criar a migration).
+corrida a 2026-11-16, da `0079` à `0082` a 2026-11-17 e da `0083` à `0086` confirmadas a
+2026-12-04. A `0050` nunca foi usada (o número ficou reservado para uma thread que não
+chegou a criar a migration).
 
-A `0083` (textos formais e "Profissional") está criada mas **não aplicada**: aplicar
-no SQL Editor depois da `0082`.
+A `0087` (corrige a lista de Clientes do painel: email `varchar` numa coluna `text`)
+está criada mas **não aplicada**: aplicar no SQL Editor depois da `0086`.
 
-A `0084` (consumo de combustível e estatísticas para parceiros) está criada mas
-**não aplicada**: aplicar no SQL Editor depois da `0083`.
-
-A `0085` (convites por email no painel de admin) está criada mas **não aplicada**:
-aplicar no SQL Editor depois da `0084`.
-
-A `0086` (caixa de entrada de email no painel) está criada mas **não aplicada**:
-aplicar no SQL Editor depois da `0085`.
-
-**Próxima migration nova: `0087`.** Antes de numerar, confirmar com
+**Próxima migration nova: `0088`.** Antes de numerar, confirmar com
 `ls servicesapp/supabase/migrations` no `main`, porque threads paralelas também criam
 migrations.
 
@@ -69,10 +61,11 @@ Editor do Supabase e confirma.
 | `0080_admin_accounts.sql` | Painel de suporte, fase C: `account_status` (suspensão e encerramento, só do servidor) e `get_my_account_status` para a app; trigger que impede contas suspensas de agir; suspender, reativar, aviso de encerramento com 30 dias e cron `account-closures`; `account_delete_core` partilhado por `delete_my_account` e `admin_erase_user`; exportar dados; retirar foto de perfil/portefólio (`profile_photos_hidden`); reenviar código; pontos do mapa | aplicada (17/11) |
 | `0081_admin_growth.sql` | Painel, fase 3: `admin_funnel` (funil por período), `admin_export_rows` (linhas para CSV sem contactos nem moradas), `admin_notices` e `admin_notice_audience`/`admin_send_notice`/`admin_list_notices` (aviso de serviço a um grupo, tipo `admin_notice` com push, só envia se a contagem não mudou) | aplicada (17/11) |
 | `0082_admin_partners_zones.sql` | Painel: cartões frota (`admin_list_fleet_cards`, `admin_review_fleet_card`, colunas `reviewed_at`/`review_message`, aviso `fleet_card_reviewed`), parceiros (`partners` com foto, códigos, QR, link, validade, visível na app e só Pro+; `admin_list_partners`, `admin_save_partner`, `admin_delete_partner`; `get_partners` para a app com a distância à base; uso na app em `partner_events` (`log_partner_event`) com os números no painel; `admin_partner_alerts`; avisos de parceiro com `admin_send_notice(..., p_partner_id)` e tipo `partner_new`; bucket `partner-images`; um parceiro de exemplo) e `admin_map_zones` (quadrados com pedidos sem resposta, cobertura e parceiros). Alterada a 16/11 antes de aplicada; se a versão anterior tiver sido corrida, renomeia `partner_locations` e apaga as funções antigas | aplicada (17/11) |
-| `0083_formal_texts.sql` | Textos dos avisos, notificações e erros em tratamento formal ("O seu pedido", "Pode", "Veja") e "profissional" em vez de "jardineiro". Volta a criar 76 funções com a mesma assinatura e a lógica da última migration de cada uma, só com os textos mudados; o CSV do painel passa a ter a coluna `profissional`. Pode correr-se mais do que uma vez | **criada, não aplicada** |
-| `0084_worker_fuel_usage.sql` | Consumo de combustível do Profissional: tabelas `fuel_types` (4 tipos) e `worker_fuel_usage`, RPCs `get_my_fuel_usage` e `set_my_fuel_usage` (só `auth.uid()`), e `admin_partner_stats` para `/admin/estatisticas` com `approx_district`. Pode correr-se mais do que uma vez | **criada, não aplicada** |
-| `0085_admin_invite_emails.sql` | Convites por email a Profissionais pelo painel (`/admin/convites`): tabelas `admin_invites` (histórico, apagado aos 12 meses por cron `admin-invites-purge`) e `email_optouts` (quem não quer receber, fica sempre), RPCs `admin_invite_status`, `admin_invite_create`, `admin_invite_finish` (chamadas pela Edge Function `send-invite`), `admin_list_invites`, `admin_invite_set_optout` (todas com admin e segundo fator) e `invite_optout` (link do email, anónima, por token). Limite de 40 convites em 24 h. Pode correr-se mais do que uma vez | **criada, não aplicada** |
-| `0086_admin_inbox.sql` | Caixa de entrada no painel (`/admin/caixa-entrada`): tabelas `support_inbox` (emails para suporte@, gravados pelo Email Worker da Cloudflare via Edge Function `inbox-ingest`) e `support_inbox_replies`; `inbox_ingest` (só service_role), `admin_list_inbox`, `admin_get_inbox`, `admin_inbox_set`, `admin_inbox_link_case`, `admin_inbox_reply_create` e `admin_inbox_reply_finish` (Edge Function `inbox-reply`; resposta enviada entra no caso ligado). Limpeza aos 24 meses (cron `admin-inbox-purge`), menos casos abertos. Pode correr-se mais do que uma vez | **criada, não aplicada** |
+| `0083_formal_texts.sql` | Textos dos avisos, notificações e erros em tratamento formal ("O seu pedido", "Pode", "Veja") e "profissional" em vez de "jardineiro". Volta a criar 76 funções com a mesma assinatura e a lógica da última migration de cada uma, só com os textos mudados; o CSV do painel passa a ter a coluna `profissional`. Pode correr-se mais do que uma vez | aplicada (2026-12-04) |
+| `0084_worker_fuel_usage.sql` | Consumo de combustível do Profissional: tabelas `fuel_types` (4 tipos) e `worker_fuel_usage`, RPCs `get_my_fuel_usage` e `set_my_fuel_usage` (só `auth.uid()`), e `admin_partner_stats` para `/admin/estatisticas` com `approx_district`. Pode correr-se mais do que uma vez | aplicada (2026-12-04) |
+| `0085_admin_invite_emails.sql` | Convites por email a Profissionais pelo painel (`/admin/convites`): tabelas `admin_invites` (histórico, apagado aos 12 meses por cron `admin-invites-purge`) e `email_optouts` (quem não quer receber, fica sempre), RPCs `admin_invite_status`, `admin_invite_create`, `admin_invite_finish` (chamadas pela Edge Function `send-invite`), `admin_list_invites`, `admin_invite_set_optout` (todas com admin e segundo fator) e `invite_optout` (link do email, anónima, por token). Limite de 40 convites em 24 h. Pode correr-se mais do que uma vez | aplicada (2026-12-04) |
+| `0086_admin_inbox.sql` | Caixa de entrada no painel (`/admin/caixa-entrada`): tabelas `support_inbox` (emails para suporte@, gravados pelo Email Worker da Cloudflare via Edge Function `inbox-ingest`) e `support_inbox_replies`; `inbox_ingest` (só service_role), `admin_list_inbox`, `admin_get_inbox`, `admin_inbox_set`, `admin_inbox_link_case`, `admin_inbox_reply_create` e `admin_inbox_reply_finish` (Edge Function `inbox-reply`; resposta enviada entra no caso ligado). Limpeza aos 24 meses (cron `admin-inbox-purge`), menos casos abertos. Pode correr-se mais do que uma vez | aplicada (2026-12-04) |
+| `0087_fix_admin_list_clients.sql` | Corrige `admin_list_clients` (lista de Clientes do painel não carregava: `auth.users.email` é `varchar(255)` e o `RETURNS TABLE` diz `text`, erro 42804). Só acrescenta `::text`; mesma forma, `CREATE OR REPLACE` | **criada, não aplicada** |
 
 O detalhe de cada uma está no cabeçalho do próprio ficheiro e em `docs/ARCHITECTURE.md`
 secção 7.

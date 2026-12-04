@@ -22,6 +22,8 @@ delete from job_events where job_id = :'jdone';
 \ir ../../migrations/0078_admin_support_tracking.sql
 -- A 0083 (textos formais) vem depois desta na ordem real.
 \ir ../../migrations/0083_formal_texts.sql
+-- A 0087 corrige o tipo do email em admin_list_clients (T-SUP-29).
+\ir ../../migrations/0087_fix_admin_list_clients.sql
 \set QUIET off
 select audit.eq('T-SUP-01 migration volta a correr e preenche o pedido antigo pelos carimbos',
   format($q$select (count(*) > 0 and bool_and((data->>'backfill')::boolean))::text from job_events where job_id=%L$q$, :'jdone'), 'true');
