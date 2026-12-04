@@ -337,10 +337,48 @@ class AuthRepository {
     }
   }
 
-  Future<void> updatePassword(String newPassword) async {
+  /// `true` quando a conta tem a app autenticadora (2FA, hoje só a conta
+  /// de admin, migration 0060) e a sessão de recuperação ainda é aal1. O
+  /// Supabase recusa mudar a senha nesse caso (`insufficient_aal`) até a
+  /// sessão subir a aal2 com um código da app autenticadora.
+  bool recoveryNeedsMfaCode() {
+    final aal = _client.auth.mfa.getAuthenticatorAssuranceLevel();
+    return aal.currentLevel == AuthenticatorAssuranceLevels.aal1 &&
+        aal.nextLevel == AuthenticatorAssuranceLevels.aal2;
+  }
+
+  /// [mfaCode] é o código de 6 dígitos da app autenticadora, só para
+  /// contas com 2FA (ver [recoveryNeedsMfaCode]).
+  Future<void> updatePassword(String newPassword, {String? mfaCode}) async {
     try {
+      if (mfaCode != null) {
+        final factors = await _client.auth.mfa.listFactors();
+        final factor = factors.totp.firstOrNull;
+        if (factor != null) {
+          await _client.auth.mfa.challengeAndVerify(
+            factorId: factor.id,
+            code: mfaCode.trim(),
+          );
+        }
+      }
       await _client.auth.updateUser(UserAttributes(password: newPassword));
     } catch (e) {
+      final code = e is AuthException ? e.code : null;
+      if (code == 'mfa_verification_failed' ||
+          code == 'mfa_challenge_expired') {
+        throw AuthException(
+          'Código da app autenticadora errado ou fora de prazo. '
+          'Use o código seguinte.',
+          code: PasswordResetErrorCode.unexpected,
+        );
+      }
+      if (code == 'insufficient_aal') {
+        throw AuthException(
+          'Esta conta tem verificação em dois passos. Escreva o código '
+          'da app autenticadora.',
+          code: PasswordResetErrorCode.unexpected,
+        );
+      }
       _throwClassified(e);
     }
   }
