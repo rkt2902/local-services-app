@@ -121,7 +121,12 @@ class _VerifyResetCodeScreenState extends ConsumerState<VerifyResetCodeScreen> {
         resetState.kind != PasswordResetErrorKind.invalidCode) {
       return resetState.kind == PasswordResetErrorKind.network
           ? AppSystemStateScreen.noInternet(onRetry: _confirm)
-          : AppSystemStateScreen.genericError(onRetry: _confirm);
+          // Com a mensagem do erro (ex.: "Demasiadas tentativas"): sem ela
+          // o ecrã dizia só "Algo correu mal" e não se sabia o que fazer.
+          : AppSystemStateScreen.genericError(
+              message: resetState.message,
+              onRetry: _confirm,
+            );
     }
 
     final inlineError =

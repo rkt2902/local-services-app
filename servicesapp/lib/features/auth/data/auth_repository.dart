@@ -5,6 +5,7 @@ import 'google_id_token_auth.dart';
 import '../../../core/constants/enums.dart';
 import '../../../core/constants/password_policy.dart';
 import '../../../core/utils/error_utils.dart';
+import '../../../core/services/crash_reporting.dart';
 import '../../../core/utils/app_log.dart';
 import 'account_status.dart';
 
@@ -301,8 +302,8 @@ class AuthRepository {
   Future<void> requestPasswordReset(String email) async {
     try {
       await _client.auth.resetPasswordForEmail(email);
-    } catch (e) {
-      _throwClassified(e);
+    } catch (e, st) {
+      _throwClassified(e, st);
     }
   }
 
@@ -320,7 +321,7 @@ class AuthRepository {
         type: OtpType.recovery,
       );
       return true;
-    } catch (e) {
+    } catch (e, st) {
       // O bypass só entra em jogo depois de o código REAL já ter falhado —
       // se o dev colar o código verdadeiro recebido por email, verifica-se
       // a sério e updatePassword funciona normalmente. Isto só cobre testar
@@ -333,15 +334,15 @@ class AuthRepository {
         );
         return false;
       }
-      _throwClassified(e);
+      _throwClassified(e, st);
     }
   }
 
   Future<void> updatePassword(String newPassword) async {
     try {
       await _client.auth.updateUser(UserAttributes(password: newPassword));
-    } catch (e) {
-      _throwClassified(e);
+    } catch (e, st) {
+      _throwClassified(e, st);
     }
   }
 
@@ -355,8 +356,8 @@ class AuthRepository {
   Future<void> resendSignupConfirmation(String email) async {
     try {
       await _client.auth.resend(type: OtpType.signup, email: email);
-    } catch (e) {
-      _throwClassified(e);
+    } catch (e, st) {
+      _throwClassified(e, st);
     }
   }
 
@@ -372,62 +373,128 @@ class AuthRepository {
         email: email,
         token: code,
       );
-    } catch (e) {
-      _throwClassified(e);
+    } catch (e, st) {
+      _throwClassified(e, st);
     }
   }
 
-  /// Classifica o erro e relança sempre um [AuthException] com mensagem em
-  /// português e `code` de uma das 3 tags de [PasswordResetErrorCode].
-  ///
-  /// A deteção de rede (`isNetworkError`, core/utils/error_utils.dart) é a
-  /// mesma usada por `friendlyError` no resto da app — cobre o sinal fiável
-  /// do gotrue (`AuthRetryableFetchException` sem `statusCode`, lançado só
-  /// quando nem chegou a obter resposta HTTP) e cai para texto como
-  /// fallback para as restantes exceções.
-  Never _throwClassified(Object e) {
-    if (isNetworkError(e)) {
-      throw AuthException(
-        'Sem ligação à internet. Verifique a sua ligação e tente novamente.',
-        code: PasswordResetErrorCode.network,
+  /// Relança o erro já classificado (ver [classifyAuthFlowError]). Os
+  /// casos que a classificação não reconhece vão para o Crashlytics como
+  /// não fatais, com o código e o estado HTTP do Supabase (sem o email),
+  /// para se saber a causa real da próxima vez que alguém vir "Ocorreu um
+  /// erro".
+  Never _throwClassified(Object e, [StackTrace? stack]) {
+    final classified = classifyAuthFlowError(e);
+    if (classified.message == _unexpectedAuthMessage) {
+      final code = e is AuthException ? e.code : null;
+      final status = e is AuthException ? e.statusCode : null;
+      appLog('auth: erro não classificado ($e)');
+      CrashReporting.recordNonFatal(
+        e,
+        stack ?? StackTrace.current,
+        reason: 'auth_unclassified code=$code status=$status '
+            'type=${e.runtimeType}',
       );
     }
+    throw classified;
+  }
+}
 
-    final code = e is AuthException ? e.code : null;
-    if (code == 'otp_expired' || code == 'otp_disabled') {
-      throw AuthException(
-        'Código inválido ou expirado. Verifique e tente novamente.',
-        code: PasswordResetErrorCode.invalidCode,
-      );
-    }
-    if (code == 'same_password') {
-      throw AuthException(
-        'A nova password deve ser diferente da anterior.',
-        code: PasswordResetErrorCode.unexpected,
-      );
-    }
-    if (code == 'weak_password') {
-      throw AuthException(weakPasswordMessage, code: PasswordResetErrorCode.unexpected);
-    }
-    if (code == 'over_request_rate_limit' || code == 'over_email_send_rate_limit') {
-      throw AuthException(
-        'Demasiadas tentativas. Aguarde alguns minutos e tente novamente.',
-        code: PasswordResetErrorCode.unexpected,
-      );
-    }
+const _unexpectedAuthMessage = 'Ocorreu um erro. Tente novamente.';
+const _invalidCodeMessage =
+    'Código inválido ou expirado. Verifique e tente novamente.';
 
-    // Backstop para exceções sem `code` estruturado.
-    final msg = e.toString().toLowerCase();
-    if (msg.contains('expired') || (msg.contains('invalid') && msg.contains('token'))) {
-      throw AuthException(
-        'Código inválido ou expirado. Verifique e tente novamente.',
-        code: PasswordResetErrorCode.invalidCode,
-      );
-    }
-
-    throw AuthException(
-      'Ocorreu um erro. Tente novamente.',
-      code: PasswordResetErrorCode.unexpected,
+/// Classifica um erro do Supabase Auth dos fluxos com código por email
+/// (registo, recuperação de senha, reenvio) e devolve sempre um
+/// [AuthException] com mensagem em português e `code` de uma das 3 tags de
+/// [PasswordResetErrorCode].
+///
+/// A deteção de rede (`isNetworkError`, core/utils/error_utils.dart) é a
+/// mesma usada por `friendlyError` no resto da app. Antes só se
+/// reconheciam `otp_expired` e meia dúzia de códigos: tudo o resto (limite
+/// de pedidos sem código, erro 5xx do servidor ou do envio do email, sessão
+/// de recuperação terminada, conta bloqueada) caía em "Ocorreu um erro".
+@visibleForTesting
+AuthException classifyAuthFlowError(Object e) {
+  if (isNetworkError(e)) {
+    return AuthException(
+      'Sem ligação à internet. Verifique a sua ligação e tente novamente.',
+      code: PasswordResetErrorCode.network,
     );
   }
+
+  final code = e is AuthException ? e.code : null;
+  final status = int.tryParse(e is AuthException ? (e.statusCode ?? '') : '');
+  final msg = e.toString().toLowerCase();
+
+  AuthException unexpected(String message) =>
+      AuthException(message, code: PasswordResetErrorCode.unexpected);
+
+  // Código errado, expirado ou já usado (o Supabase responde igual aos 3).
+  if (code == 'otp_expired' ||
+      code == 'otp_disabled' ||
+      msg.contains('token has expired or is invalid') ||
+      msg.contains('email link is invalid or has expired')) {
+    return const AuthException(
+      _invalidCodeMessage,
+      code: PasswordResetErrorCode.invalidCode,
+    );
+  }
+  if (code == 'same_password') {
+    return unexpected('A nova password deve ser diferente da anterior.');
+  }
+  if (code == 'weak_password' || e is AuthWeakPasswordException) {
+    return unexpected(weakPasswordMessage);
+  }
+  if (status == 429 ||
+      code == 'over_request_rate_limit' ||
+      code == 'over_email_send_rate_limit' ||
+      msg.contains('rate limit')) {
+    return unexpected(
+      'Demasiadas tentativas. Aguarde alguns minutos e tente novamente.',
+    );
+  }
+  if (code == 'user_banned') {
+    return unexpected(
+      'Esta conta está bloqueada. Contacte o suporte para saber mais.',
+    );
+  }
+  // Passo 3 da recuperação: a sessão aberta pelo código já não existe
+  // (expirou, ou terminou noutro sítio). Só um código novo resolve.
+  if (code == 'session_not_found' ||
+      code == 'session_expired' ||
+      code == 'bad_jwt' ||
+      code == 'no_authorization' ||
+      code == 'refresh_token_not_found' ||
+      code == 'refresh_token_already_used' ||
+      code == 'reauthentication_needed' ||
+      e is AuthSessionMissingException) {
+    return unexpected(
+      'A sessão de recuperação terminou. Peça um novo código e tente '
+      'novamente.',
+    );
+  }
+  if (code == 'email_address_invalid' ||
+      (code == 'validation_failed' && msg.contains('email'))) {
+    return unexpected(
+      'O endereço de email não é válido. Volte atrás e confirme-o.',
+    );
+  }
+  // O Supabase não conseguiu enviar o email (SMTP lento ou em baixo).
+  if (msg.contains('error sending')) {
+    return unexpected(
+      'Não foi possível enviar o email agora. Aguarde um momento e tente '
+      'novamente.',
+    );
+  }
+  // Erro do lado do servidor (5xx, timeout do gateway).
+  if ((status != null && status >= 500) ||
+      code == 'request_timeout' ||
+      code == 'unexpected_failure') {
+    return unexpected(
+      'O serviço não respondeu. Aguarde um momento e tente novamente.',
+    );
+  }
+
+  return unexpected(_unexpectedAuthMessage);
 }
