@@ -146,11 +146,11 @@ void main() {
       );
       final plain = _build(
         _draft(
-          template: AdminInviteTemplate.founderInvitePlain,
+          template: AdminInviteTemplate.founderReminder,
           term: 'durante 12 meses',
         ),
       ).toText();
-      expect(plain, contains('com o Plano Pro grátis durante 12 meses.'));
+      expect(plain, contains('tem o Plano Pro grátis durante 12 meses.'));
     });
 
     test('o HTML usa as cores do design system', () {
@@ -160,16 +160,73 @@ void main() {
       expect(html, contains(cssHex(AppColors.founderSurface)));
     });
 
-    test('só texto e lembrete não têm topo verde nem botão', () {
-      for (final t in [
-        AdminInviteTemplate.founderInvitePlain,
-        AdminInviteTemplate.founderReminder,
-      ]) {
+    test('todos os modelos saem com o desenho ProJardim e um botão', () {
+      for (final t in AdminInviteTemplate.sendable) {
         final m = _build(_draft(template: t));
-        expect(m.designed, isFalse);
-        expect(m.ctaLabel, isNull);
-        expect(m.toHtml(), isNot(contains(cssHex(AppColors.primary))));
+        expect(m.toHtml(), contains('background:#2E7D32'), reason: '$t');
+        expect(m.ctaLabel, isNotNull, reason: '$t');
+        expect(m.kicker, isNotNull, reason: '$t');
+        expect(m.heading, isNotNull, reason: '$t');
       }
+    });
+
+    test('cada situação tem um texto diferente', () {
+      final texts = {
+        for (final t in AdminInviteTemplate.sendable)
+          _build(_draft(template: t)).paragraphs.join(' '),
+      };
+      expect(texts, hasLength(AdminInviteTemplate.sendable.length));
+    });
+
+    test('só os modelos de fundador falam do Plano Pro de fundador', () {
+      for (final t in AdminInviteTemplate.sendable) {
+        final m = _build(_draft(template: t, term: 'durante 12 meses'));
+        expect(m.founderTitle != null, t.founder, reason: '$t');
+      }
+    });
+
+    test('recomendado: diz quem recomendou, ou "um colega"', () {
+      final named = _build(
+        _draft(template: AdminInviteTemplate.founderReferral),
+      );
+      expect(named.paragraphs.first, startsWith('Um colega deu-nos'));
+      final withRef = buildAdminInvite(
+        const AdminInviteDraft(
+          template: AdminInviteTemplate.founderReferral,
+          recipientName: 'Rui',
+          recipientEmail: 'rui@example.com',
+          subject: 'Recomendaram-nos o seu trabalho',
+          signedBy: 'Henrique',
+          referredBy: 'O Sr. Manuel',
+        ),
+        siteUrl: 'https://projardim.pt',
+        supportEmail: 'suporte@projardim.pt',
+      );
+      expect(withRef.paragraphs.first, startsWith('O Sr. Manuel deu-nos'));
+      expect(
+        AdminInviteTemplate.founderReferral.subjectOptions(
+          'Rui',
+          referredBy: 'O Sr. Manuel',
+        ),
+        contains('O Sr. Manuel recomendou o seu trabalho'),
+      );
+    });
+
+    test('parceiro: o botão abre o WhatsApp', () {
+      final m = _build(_draft(template: AdminInviteTemplate.partnerInvite));
+      expect(m.toHtml(), contains('href="https://wa.me/351961651756"'));
+      expect(m.toText(), contains('https://wa.me/351961651756'));
+    });
+
+    test('o modelo antigo só texto fica no histórico mas não se envia', () {
+      expect(
+        AdminInviteTemplate.sendable,
+        isNot(contains(AdminInviteTemplate.founderInvitePlain)),
+      );
+      expect(
+        _draft(template: AdminInviteTemplate.founderInvitePlain).isComplete,
+        isFalse,
+      );
     });
 
     test('assuntos sugeridos usam o nome', () {
@@ -309,6 +366,45 @@ void main() {
       expect(repo.sent, hasLength(1));
       expect(repo.sent.single.recipientName, 'Joaquim');
       expect(repo.sent.single.template, AdminInviteTemplate.founderInvite);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('mudar de situação muda o nome do campo, os campos extra e '
+        'o texto', (tester) async {
+      final repo = await pumpPage(tester);
+      expect(
+        find.text('Duração do Pro de fundador (opcional)'),
+        findsOneWidget,
+      );
+      expect(find.text('Recomendado por (opcional)'), findsNothing);
+      expect(find.text('Convite só texto (antigo)'), findsNothing);
+
+      await tester.tap(find.text('Recomendado'));
+      await tester.pumpAndSettle();
+      expect(find.text('Recomendado por (opcional)'), findsOneWidget);
+      expect(find.textContaining('Um colega deu-nos'), findsOneWidget);
+
+      await tester.tap(find.text('Cliente'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nome do cliente'), findsOneWidget);
+      expect(find.text('Duração do Pro de fundador (opcional)'), findsNothing);
+      expect(find.text('Publicar um pedido'), findsOneWidget);
+      expect(
+        find.text('Precisa de ajuda no jardim ou no terreno?'),
+        findsWidgets,
+      );
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'Maria');
+      await tester.enterText(fields.at(1), 'maria@example.com');
+      await tester.enterText(fields.at(3), 'Henrique');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rever e enviar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enviar'));
+      await tester.pumpAndSettle();
+      expect(repo.sent.single.template, AdminInviteTemplate.clientInvite);
+      expect(repo.sent.single.founderTerm, isEmpty);
       await tester.pump(const Duration(seconds: 5));
     });
 

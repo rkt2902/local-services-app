@@ -12,7 +12,7 @@
 // Usa os mesmos segredos da `send-invite` (BREVO_API_KEY e opcionais).
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { brevoKey, corsHeaders, json, sendBrevo, textToHtml } from "../_shared/brevo.ts";
+import { brandedReplyHtml, brevoKey, corsHeaders, json, sendBrevo } from "../_shared/brevo.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -64,7 +64,8 @@ Deno.serve(async (req) => {
     toEmail: row.to_email,
     toName: row.to_name,
     subject: row.subject,
-    html: textToHtml(text),
+    // Desenho ProJardim (0088): o mesmo dos emails da conta e dos convites.
+    html: brandedReplyHtml(text, text.split("\n")[0].slice(0, 120)),
     text,
     headers,
     tags: ["suporte"],

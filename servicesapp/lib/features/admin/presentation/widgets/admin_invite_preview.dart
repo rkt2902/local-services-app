@@ -28,8 +28,7 @@ class AdminInvitePreview extends StatelessWidget {
     final footer = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final line in m.designed ? m.footerLines : m.footerLines.skip(1))
-          Text(line, style: small),
+        for (final line in m.footerLines) Text(line, style: small),
         Text(
           AdminInviteMessage.optoutLabel,
           style: small?.copyWith(decoration: TextDecoration.underline),
@@ -147,19 +146,11 @@ class AdminInvitePreview extends StatelessWidget {
           ],
           for (final p in m.closingParagraphs) paragraph(p),
           Text(m.signOff, style: body),
-          Text(
-            m.signedBy,
-            style: body?.copyWith(
-              fontWeight: m.designed ? FontWeight.w700 : null,
-            ),
-          ),
-          for (final line in m.signatureLines)
-            Text(line, style: m.designed ? small : body),
+          Text(m.signedBy, style: body?.copyWith(fontWeight: FontWeight.w700)),
+          for (final line in m.signatureLines) Text(line, style: small),
           const SizedBox(height: AppSpacing.md),
-          if (m.designed) ...[
-            const Divider(height: 1, color: AppColors.divider),
-            const SizedBox(height: AppSpacing.md),
-          ],
+          const Divider(height: 1, color: AppColors.divider),
+          const SizedBox(height: AppSpacing.md),
           footer,
         ],
       ),
@@ -196,43 +187,42 @@ class AdminInvitePreview extends StatelessWidget {
               ),
             ),
           ),
-          if (m.designed)
-            Container(
-              color: AppColors.primary,
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+          Container(
+            color: AppColors.primary,
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'ProJardim',
+                  style: textTheme.titleMedium?.copyWith(
+                    color: AppColors.surface,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (m.kicker != null) ...[
+                  const SizedBox(height: AppSpacing.md),
                   Text(
-                    'ProJardim',
-                    style: textTheme.titleMedium?.copyWith(
+                    m.kicker!.toUpperCase(),
+                    style: textTheme.labelSmall?.copyWith(
+                      color: AppColors.onPrimaryMuted,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+                if (m.heading != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    m.heading!,
+                    style: textTheme.headlineSmall?.copyWith(
                       color: AppColors.surface,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  if (m.kicker != null) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      m.kicker!.toUpperCase(),
-                      style: textTheme.labelSmall?.copyWith(
-                        color: AppColors.onPrimaryMuted,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                  if (m.heading != null) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      m.heading!,
-                      style: textTheme.headlineSmall?.copyWith(
-                        color: AppColors.surface,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
                 ],
-              ),
+              ],
             ),
+          ),
           content,
         ],
       ),
