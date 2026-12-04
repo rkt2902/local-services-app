@@ -3,6 +3,18 @@
 > Registo de decisões técnicas importantes. Memória entre sessões Browser/Code.
 > Formato: data — decisão — motivo.
 
+## 2026-12-04 — Erros do código do email (registo e recuperação de senha)
+
+O Henrique viu às vezes "Ocorreu um erro" ao escrever o código do email. Só
+`otp_expired` e meia dúzia de códigos eram reconhecidos; o resto (429 sem código,
+5xx do servidor ou do envio do email pelo Brevo, sessão de recuperação terminada,
+conta bloqueada, email inválido) caía no genérico. A classificação passou para
+`classifyAuthFlowError` (testada em `test/auth_flow_errors_test.dart`), o passo 2
+da recuperação mostra a mensagem real em vez de só "Algo correu mal", e o que
+continua sem classificação vai para o Crashlytics como não fatal (código e estado
+HTTP, sem email) para se descobrir a causa. `friendlyError` reconhece também a
+falha a enviar o email no registo. Sem migration.
+
 ## 2026-11-28 — Caixa de entrada de email no painel
 
 - **Decisão (Henrique escolheu "ler e responder no painel"):** os emails para
