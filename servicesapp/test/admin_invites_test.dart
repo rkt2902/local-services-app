@@ -380,7 +380,6 @@ void main() {
             role: null,
             workerProfileComplete: false,
           ),
-          hasSeenOnboarding: false,
         ),
         isNull,
       );

@@ -72,7 +72,7 @@ Dependências principais (`pubspec.yaml`):
 | `intl` | ^0.20.2 | Datas |
 | `uuid` | ^4.5.3 | — |
 | `google_fonts` | ^6.2.1 | Plus Jakarta Sans |
-| `shared_preferences` | ^2.3.3 | Flag local "já viu onboarding" |
+| `shared_preferences` | ^2.3.3 | Flags locais (intro da Agenda, pedido direto) |
 | `qr_flutter` | ^4.1.0 | QR do cartão partilhável do worker e do cartão frota |
 | `share_plus` | ^11.0.0 | Partilhar o cartão do worker |
 | `google_mlkit_text_recognition` | ^0.15.0 | OCR local do cartão frota |
@@ -112,7 +112,7 @@ lib/
     help_requests/     + presentation/widgets/
     ratings/           application/ data/ presentation/
     notifications/     application/ data/ presentation/
-    onboarding/        application/ data/ presentation/ + widgets/
+    landing/           domain/ (textos) presentation/ + widgets/ (página de entrada `/`)
     fleet_card/         application/ data/ presentation/
 ```
 
@@ -207,15 +207,15 @@ Ecrãs simples (sem este grau de complexidade) ficam num único ficheiro
 ## 5. Navegação
 
 `go_router` único (`appRouterProvider`), `initialLocation: '/loading'`,
-`refreshListenable: RouterNotifier` (ouve `sessionStatusProvider` +
-`hasSeenOnboardingProvider`).
+`refreshListenable: RouterNotifier` (ouve só `sessionStatusProvider`;
+nada mais: o onboarding saiu a 2026-12-28).
 
 ### `RouterNotifier.redirect` — ordem exata dos guards
 
 1. Sessão a carregar → `null` (fica onde está; nunca força `/loading` num tick
    transitório — comentário no código explica que isso já causou perda de dados
    silenciosa a meio de um `ImagePicker`/request).
-2. Não autenticado e ainda não viu onboarding → `/onboarding` (exceto `/w/:workerId`).
+2. ~~Onboarding~~: removido a 2026-12-28, a página de entrada `/` substituiu os slides.
 3. Não autenticado → só rotas públicas passam: `/`, `/login`, `/signup`, `/onboarding`,
    `/forgot-password/request`, `/forgot-password/reset`, `/verify-email`,
    `/w/:workerId`. Resto → `/`.
@@ -248,8 +248,8 @@ secção 13 e o relatório da sessão 2026-10-16 em `decisions_log.md`.
 | Path | Ecrã | Shell | Transição |
 |---|---|---|---|
 | `/loading` | spinner | fora | — |
-| `/onboarding` | `ProJardimOnboardingScreen` | fora | fade-through |
-| `/` | `LandingScreen` | fora | default (push) |
+| `/onboarding` | redireciona para `/` (links antigos) | fora | — |
+| `/` | `LandingScreen` (página de entrada pública, sem `AppContentWidth`: limita-se a `AppBreakpoints.landingMaxWidth`, 1120) | fora | default; entrada com `AppStaggeredEntrance` |
 | `/login` | `LoginScreen` | fora | default |
 | `/signup` | `SignupScreen` | fora | shared-axis |
 | `/choose-role` | `ChooseRoleScreen` | fora | shared-axis |

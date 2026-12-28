@@ -1,8 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:servicesapp/core/theme/app_colors.dart';
 import 'package:servicesapp/features/jobs/presentation/widgets/client_proposal_detail_view.dart';
-import 'package:servicesapp/features/onboarding/presentation/widgets/onboarding_page_indicator.dart';
 
 /// Correções da auditoria de 12/11/2026 (docs/systematic-debugging-audit).
 void main() {
@@ -31,13 +28,5 @@ void main() {
               'Não autorizado: só o cliente pode aceitar propostas.'),
           isNull);
     });
-  });
-
-  testWidgets('BUG-011: indicador do onboarding usa o token de cor',
-      (tester) async {
-    const indicator = OnboardingPageIndicator(currentPage: 0, pageCount: 3);
-    expect(indicator.inactiveColor, AppColors.onboardingDotInactive);
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: indicator)));
-    expect(find.byType(OnboardingPageIndicator), findsOneWidget);
   });
 }

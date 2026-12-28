@@ -11,7 +11,6 @@ import '../../auth/application/session_provider.dart';
 import '../../client/application/client_create_job_wizard_provider.dart';
 import '../../client/presentation/card_request_launcher.dart';
 import '../../jobs/application/direct_request_labels.dart';
-import '../../onboarding/application/onboarding_providers.dart';
 import '../../ratings/presentation/worker_ratings_sheet.dart';
 import '../application/worker_providers.dart';
 import '../data/worker_public_card_model.dart';
@@ -111,11 +110,6 @@ class _WorkerPublicProfileScreenState
   }
 
   Future<void> _rememberForAuth(WorkerPublicCard card) async {
-    // Quem chega pelo cartão já sabe ao que vem: o router não o desvia para
-    // o onboarding a caminho do registo.
-    try {
-      await ref.read(hasSeenOnboardingProvider.notifier).markSeen();
-    } catch (_) {}
     await ref.read(directRequestAuthProvider.notifier).save(
           DirectRequestAuthContext(
             workerId: card.workerId,

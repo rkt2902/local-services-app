@@ -98,6 +98,9 @@ flutter:
     - assets/branding/app_icon_rounded.png
     # Termos e Política (ecrãs /termos e /privacidade e páginas web).
     - assets/legal/
+    # Capturas da app nos telemóveis da página de entrada (`/`), as mesmas
+    # do kit de Instagram, reduzidas a 540x1080 em WebP.
+    - assets/landing/
     # Plus Jakarta Sans empacotada (AUD-17): o google_fonts usa estes
     # ficheiros e não descarrega nada em runtime (ver main.dart).
     - assets/google_fonts/

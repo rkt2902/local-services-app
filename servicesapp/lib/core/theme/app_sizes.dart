@@ -169,4 +169,17 @@ abstract final class AppSizes {
   static const double partnerBarcodeMaxWidth = 320.0;
   static const double partnerQr = 184.0;
   static const double partnerMapHeight = 150.0;
+
+  // Página de entrada pública (`/`, landing).
+  static const double landingTopBarHeight = 64.0;
+  static const double landingPhoneWidth = 260.0;
+  static const double landingPhoneCompactWidth = 210.0;
+  static const double landingHeroPhoneBackOffset = 64.0;
+  static const double landingSectionGap = 72.0;
+  static const double landingSectionCompactGap = 48.0;
+  static const double landingFeatureIconBox = 44.0;
+  static const double landingStepBadge = 32.0;
+  static const double landingCardMinWidth = 240.0;
+  static const double landingTextMaxWidth = 560.0;
+  static const double landingHeroGlow = 420.0;
 }

@@ -33,4 +33,13 @@ abstract final class AppTypography {
     fontSize: 11,
     fontWeight: FontWeight.w600,
   );
+
+  // Página de entrada pública (`/`, landing): títulos maiores do que os da
+  // app, porque é uma página de apresentação, sobretudo na web.
+  static const double landingHeroSize = 46;
+  static const double landingHeroCompactSize = 31;
+  static const double landingSectionSize = 32;
+  static const double landingSectionCompactSize = 25;
+  static const double landingStatSize = 30;
+  static const double landingEyebrowSpacing = 1.4;
 }

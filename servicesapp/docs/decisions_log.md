@@ -3,6 +3,22 @@
 > Registo de decisões técnicas importantes. Memória entre sessões Browser/Code.
 > Formato: data — decisão — motivo.
 
+## 2026-12-28 — Página de entrada antes do login substitui o onboarding
+
+- **Decisão:** `/` passa a ser uma página de apresentação completa (topo verde com
+  capturas da app, números, áreas, como funciona para clientes e Profissionais,
+  Profissionais, planos sem preços, fundadores, dúvidas, WhatsApp e email, termos),
+  igual na web e nas apps, com várias colunas a partir de 840 px. Os 3 slides do
+  onboarding saíram (código, rota e flag `has_seen_onboarding`); `/onboarding`
+  redireciona para `/`.
+- **Motivo:** a página diz tudo o que os slides diziam e mais. Na web, quem chega
+  por um flyer ou pelo Instagram cai logo no conteúdo, sem passar 3 slides. Ter os
+  dois era repetir a mesma mensagem.
+- **Notas:** os planos vêm de `workerPlanFeatureRows()` (a mesma tabela da folha
+  "Plano"). As 4 áreas (jardim, terrenos, agricultura, floresta) são texto de
+  apresentação, porque `service_types` só se lê com sessão; o catálogo continua em
+  `serviceTypesProvider`. WhatsApp em `AppLinks.supportWhatsApp` (`SUPPORT_WHATSAPP`).
+
 ## 2026-11-28 — Caixa de entrada de email no painel
 
 - **Decisão (Henrique escolheu "ler e responder no painel"):** os emails para

@@ -87,7 +87,6 @@ Texto **forte** e [link](https://www.cnpd.pt).
           resolveRedirect(
             location: loc,
             session: SessionStatus.unauthenticated,
-            hasSeenOnboarding: false,
           ),
           isNull,
         );
