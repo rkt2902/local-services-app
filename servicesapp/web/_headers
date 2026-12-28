@@ -1,7 +1,9 @@
 # Cloudflare Pages: o index.html, o bootstrap e o service worker do Flutter
 # têm de ser sempre revalidados, senão quem já abriu a app fica com a versão
-# antiga depois de um deploy. O resto (main.dart.js, assets) muda de conteúdo
-# a cada build e o Cloudflare revalida-o pelo ETag.
+# antiga depois de um deploy. O main.dart.js também: o nome não muda entre
+# builds e, sem isto, o Cloudflare manda max-age=14400 e o browser usa a
+# versão antiga durante 4 horas (aconteceu a 04/12 com /admin/caixa-entrada).
+# Com no-cache o browser revalida pelo ETag e só descarrega se mudou.
 /
   Cache-Control: no-cache
 /index.html
@@ -13,4 +15,8 @@
 /version.json
   Cache-Control: no-cache
 /manifest.json
+  Cache-Control: no-cache
+/main.dart.js
+  Cache-Control: no-cache
+/flutter.js
   Cache-Control: no-cache

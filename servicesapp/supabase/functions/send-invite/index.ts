@@ -28,10 +28,16 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { brevoKey, corsHeaders, json, replyTo, sendBrevo } from "../_shared/brevo.ts";
 
 const OPTOUT_PLACEHOLDER = "{{optout_url}}";
+// Modelos que se podem enviar (0088): a mesma lista que
+// `admin_invite_templates()` na BD e `AdminInviteTemplate.sendable` na app.
 const TEMPLATES = new Set([
   "founder_invite",
-  "founder_invite_plain",
+  "founder_after_chat",
+  "founder_referral",
   "founder_reminder",
+  "pro_invite",
+  "client_invite",
+  "partner_invite",
 ]);
 
 const optoutBase = (Deno.env.get("INVITE_OPTOUT_URL") ??

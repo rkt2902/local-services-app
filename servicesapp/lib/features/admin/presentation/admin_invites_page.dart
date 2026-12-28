@@ -45,6 +45,7 @@ class _AdminInvitesPageState extends ConsumerState<AdminInvitesPage> {
     text: ref.read(adminSignatureProvider),
   );
   final _term = TextEditingController();
+  final _referrer = TextEditingController();
   final _search = TextEditingController();
 
   AdminInviteTemplate _template = AdminInviteTemplate.founderInvite;
@@ -62,11 +63,20 @@ class _AdminInvitesPageState extends ConsumerState<AdminInvitesPage> {
     for (final c in [_email, _signedBy, _term]) {
       c.addListener(_rebuild);
     }
+    _referrer.addListener(_nameChanged);
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _subject, _signedBy, _term, _search]) {
+    for (final c in [
+      _name,
+      _email,
+      _subject,
+      _signedBy,
+      _term,
+      _referrer,
+      _search,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -76,7 +86,7 @@ class _AdminInvitesPageState extends ConsumerState<AdminInvitesPage> {
 
   void _nameChanged() {
     if (!_subjectEdited) {
-      _subject.text = _template.subjectOptions(_name.text).first;
+      _subject.text = _subjectOptions(_template).first;
     }
     setState(() {});
   }
@@ -85,14 +95,17 @@ class _AdminInvitesPageState extends ConsumerState<AdminInvitesPage> {
     setState(() {
       _template = template;
       _subjectEdited = false;
-      _subject.text = template.subjectOptions(_name.text).first;
+      _subject.text = _subjectOptions(template).first;
     });
   }
+
+  List<String> _subjectOptions(AdminInviteTemplate template) =>
+      template.subjectOptions(_name.text, referredBy: _referrer.text);
 
   void _pickSubject(String subject) {
     setState(() {
       _subject.text = subject;
-      _subjectEdited = subject != _template.subjectOptions(_name.text).first;
+      _subjectEdited = subject != _subjectOptions(_template).first;
     });
   }
 
@@ -102,7 +115,8 @@ class _AdminInvitesPageState extends ConsumerState<AdminInvitesPage> {
     recipientEmail: _email.text,
     subject: _subject.text,
     signedBy: _signedBy.text,
-    founderTerm: _term.text,
+    founderTerm: _template.founder ? _term.text : '',
+    referredBy: _template.usesReferrer ? _referrer.text : '',
   );
 
   /// Lembrete a partir do histórico: mesmo nome e email.
@@ -234,7 +248,7 @@ class _AdminInvitesPageState extends ConsumerState<AdminInvitesPage> {
             spacing: AppSpacing.xs,
             runSpacing: AppSpacing.xs,
             children: [
-              for (final t in AdminInviteTemplate.values)
+              for (final t in AdminInviteTemplate.sendable)
                 AppFilterChip(
                   label: t.label,
                   selected: t == _template,
@@ -252,7 +266,7 @@ class _AdminInvitesPageState extends ConsumerState<AdminInvitesPage> {
           const SizedBox(height: AppSpacing.md),
           AppTextField(
             controller: _name,
-            label: 'Nome do Profissional',
+            label: _template.nameLabel,
             hintText: 'Como aparece no "Bom dia, ..."',
             maxLength: adminInviteNameMax,
           ),
@@ -276,7 +290,7 @@ class _AdminInvitesPageState extends ConsumerState<AdminInvitesPage> {
             spacing: AppSpacing.xs,
             runSpacing: AppSpacing.xs,
             children: [
-              for (final s in _template.subjectOptions(_name.text))
+              for (final s in _subjectOptions(_template))
                 AppFilterChip(
                   label: s,
                   selected: _subject.text.trim() == s,
@@ -291,15 +305,27 @@ class _AdminInvitesPageState extends ConsumerState<AdminInvitesPage> {
             hintText: 'O seu nome',
             maxLength: adminInviteSignedByMax,
           ),
-          const SizedBox(height: AppSpacing.xs),
-          AppTextField(
-            controller: _term,
-            label: 'Duração do Pro de fundador (opcional)',
-            hintText: 'durante 12 meses',
-            maxLength: adminInviteFounderTermMax,
-            helperText: 'Vazio: o email diz só "Plano Pro grátis".',
-            textInputAction: TextInputAction.done,
-          ),
+          if (_template.usesReferrer) ...[
+            const SizedBox(height: AppSpacing.xs),
+            AppTextField(
+              controller: _referrer,
+              label: 'Recomendado por (opcional)',
+              hintText: 'Nome de quem deu o contacto',
+              maxLength: adminInviteReferrerMax,
+              helperText: 'Vazio: o email diz "um colega".',
+            ),
+          ],
+          if (_template.founder) ...[
+            const SizedBox(height: AppSpacing.xs),
+            AppTextField(
+              controller: _term,
+              label: 'Duração do Pro de fundador (opcional)',
+              hintText: 'durante 12 meses',
+              maxLength: adminInviteFounderTermMax,
+              helperText: 'Vazio: o email diz só "Plano Pro grátis".',
+              textInputAction: TextInputAction.done,
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           PrimaryActionButton(
             label: 'Rever e enviar',
@@ -554,7 +580,7 @@ class AdminInviteCard extends StatelessWidget {
             Wrap(
               spacing: AppSpacing.xs,
               children: [
-                if (r.template != AdminInviteTemplate.founderReminder)
+                if (r.template?.offersFounderReminder ?? false)
                   TextButton.icon(
                     onPressed: onReminder,
                     icon: const Icon(

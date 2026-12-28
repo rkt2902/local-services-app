@@ -112,7 +112,7 @@ set role authenticated;
 select t_aal2(:'AD');
 select audit.eq('T-INV-34 fica registado pelo link',
   $q$select (s->>'opted_out') from admin_invite_status('rui@example.com') s$q$, 'true');
-select audit.err('T-INV-35 depois disso nenhum modelo passa', $q$select * from admin_invite_create('founder_invite_plain', 'Rui', 'Rui@example.com', 'Convite', 'texto com mais de vinte carateres')$q$, 'pediu para não receber');
+select audit.err('T-INV-35 depois disso nenhum modelo passa', $q$select * from admin_invite_create('client_invite', 'Rui', 'Rui@example.com', 'Convite', 'texto com mais de vinte carateres')$q$, 'pediu para não receber');
 select audit.eq('T-INV-36 o histórico mostra quem não quer receber',
   $q$select count(*)::text from admin_list_invites('rui@') where opted_out_at is not null$q$, '3');
 select audit.ok('T-INV-37 admin marca quem respondeu "não"', $q$select admin_invite_set_optout('Ana@Example.com', 'Respondeu não')$q$);
@@ -145,6 +145,28 @@ select audit.eq('T-INV-45 quem não quer receber continua registado',
 set role authenticated;
 select t_as(:'AD');
 select audit.err('T-INV-46 limpeza só pelo cron', $q$select purge_old_admin_invites()$q$, 'permission denied');
+reset role;
+
+-- ── Modelos por situação (0088) ──
+-- Tira os 40 de enchimento para o limite diário não contar aqui.
+delete from admin_invites where recipient_email like 'teste%@example.com';
+set role authenticated;
+select t_aal2(:'AD');
+select audit.ok('T-INV-47 convite a cliente aceite', $q$select * from admin_invite_create('client_invite', 'Maria', 'maria@example.com', 'Precisa de ajuda no jardim?', 'texto com mais de vinte carateres')$q$);
+select audit.ok('T-INV-48 convite a parceiro aceite', $q$select * from admin_invite_create('partner_invite', 'Loja Verde', 'loja@example.com', 'Parceria com a ProJardim', 'texto com mais de vinte carateres')$q$);
+select audit.ok('T-INV-49 depois de uma conversa, recomendado e Profissional aceites', $q$select count(*) from (
+  select * from admin_invite_create('founder_after_chat', 'Joaquim', 'joaquim@example.com', 'Como combinado', 'texto com mais de vinte carateres')
+  union all select * from admin_invite_create('founder_referral', 'Joaquim', 'joaquim@example.com', 'Recomendaram-nos', 'texto com mais de vinte carateres')
+  union all select * from admin_invite_create('pro_invite', 'Joaquim', 'joaquim@example.com', 'Convite', 'texto com mais de vinte carateres')) x$q$);
+select audit.err('T-INV-50 o modelo antigo só texto já não se envia', $q$select * from admin_invite_create('founder_invite_plain', 'Joaquim', 'joaquim@example.com', 'Convite', 'texto com mais de vinte carateres')$q$, 'Modelo de email inválido');
+reset role;
+select audit.ok('T-INV-51 o histórico antigo só texto continua válido na tabela',
+  $q$insert into admin_invites(template, recipient_name, recipient_email, subject, body_text) values ('founder_invite_plain', 'Velho', 'velho@example.com', 'Convite', 'texto com mais de vinte carateres')$q$);
+select audit.err('T-INV-52 a tabela recusa um modelo desconhecido',
+  $q$insert into admin_invites(template, recipient_name, recipient_email, subject, body_text) values ('promo', 'X', 'x@example.com', 'Convite', 'texto com mais de vinte carateres')$q$, 'admin_invites_template_check');
+set role authenticated;
+select t_as(:'AD');
+select audit.err('T-INV-53 a lista de modelos não se chama de fora', $q$select admin_invite_templates()$q$, 'permission denied');
 reset role;
 
 select format('%s | %s | %s', case when ok then 'PASS' else 'FAIL' end, id, coalesce(detail, ''))
