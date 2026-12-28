@@ -27,6 +27,9 @@ const recentlyDeletedEmailMessage =
     'Este email pertenceu a uma conta eliminada há pouco tempo e só pode '
     'voltar a ser usado 90 dias depois da eliminação.';
 
+/// Mensagem de [friendlyError] quando nenhum caso conhecido corresponde.
+const unexpectedErrorMessage = 'Ocorreu um erro inesperado. Tente novamente.';
+
 /// Ponto único de mapeamento de exceções para mensagens em português.
 /// Cobre os casos genéricos da app e os de autenticação — antes
 /// duplicados/divergentes entre esta função e `AuthController._mapError`
@@ -61,6 +64,13 @@ String friendlyError(Object e) {
       msg.contains('over_request_rate_limit') ||
       msg.contains('over_email_send_rate_limit')) {
     return 'Demasiadas tentativas. Aguarde alguns minutos e tente novamente.';
+  }
+
+  // O Supabase Auth não conseguiu enviar o email do código (SMTP lento ou
+  // em baixo): "Error sending confirmation email" / "recovery email".
+  if (msg.contains('error sending') && msg.contains('email')) {
+    return 'Não foi possível enviar o email agora. Aguarde um momento e '
+        'tente novamente.';
   }
 
   // Limite anti-spam da policy de INSERT de job_requests (migration 0042):
@@ -133,7 +143,7 @@ String friendlyError(Object e) {
     if (serverMessage.isNotEmpty) return serverMessage;
   }
 
-  return 'Ocorreu um erro inesperado. Tente novamente.';
+  return unexpectedErrorMessage;
 }
 
 /// `true` quando a RPC chamada não existe na base de dados (o PostgREST
