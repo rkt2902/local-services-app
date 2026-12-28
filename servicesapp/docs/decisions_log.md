@@ -3,17 +3,17 @@
 > Registo de decisões técnicas importantes. Memória entre sessões Browser/Code.
 > Formato: data — decisão — motivo.
 
-## 2026-12-04 — Erros do código do email (registo e recuperação de senha)
+## 2026-12-04 — Recuperar a senha de uma conta com app autenticadora
 
-O Henrique viu às vezes "Ocorreu um erro" ao escrever o código do email. Só
-`otp_expired` e meia dúzia de códigos eram reconhecidos; o resto (429 sem código,
-5xx do servidor ou do envio do email pelo Brevo, sessão de recuperação terminada,
-conta bloqueada, email inválido) caía no genérico. A classificação passou para
-`classifyAuthFlowError` (testada em `test/auth_flow_errors_test.dart`), o passo 2
-da recuperação mostra a mensagem real em vez de só "Algo correu mal", e o que
-continua sem classificação vai para o Crashlytics como não fatal (código e estado
-HTTP, sem email) para se descobrir a causa. `friendlyError` reconhece também a
-falha a enviar o email no registo. Sem migration.
+- **Decisão:** no passo "Nova senha", se a conta tem um fator TOTP verificado e a
+  sessão de recuperação é aal1 (`AuthRepository.recoveryNeedsMfaCode`), o ecrã pede
+  também o código da app autenticadora e faz `challengeAndVerify` antes do
+  `updateUser`. Os erros `insufficient_aal` e `mfa_verification_failed` passam a ter
+  mensagem própria.
+- **Motivo:** o Supabase recusa mudar a senha de uma conta com 2FA numa sessão aal1
+  (`insufficient_aal`), e a app mostrava só "Ocorreu um erro". Afeta hoje só a conta
+  de admin (0060). Nota: um alias `+admin` no Gmail é outra conta no Supabase, por
+  isso a recuperação tem de usar o email exato da conta.
 
 ## 2026-11-28 — Caixa de entrada de email no painel
 
