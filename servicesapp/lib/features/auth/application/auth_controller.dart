@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/constants/enums.dart';
 import '../../notifications/application/push_notification_service.dart';
+import '../../../core/services/crash_reporting.dart';
 import '../../../core/utils/error_utils.dart';
 import '../data/auth_repository.dart';
 import '../data/google_id_token_auth.dart';
@@ -60,8 +61,8 @@ class AuthController extends Notifier<AuthControllerState> {
         phone: phone,
       );
       state = AuthSuccess(needsEmailConfirmation: needsConfirmation);
-    } catch (e) {
-      state = AuthError(friendlyError(e));
+    } catch (e, st) {
+      state = AuthError(_describeAndReport(e, st, 'signup'));
     }
   }
 
@@ -89,8 +90,8 @@ class AuthController extends Notifier<AuthControllerState> {
       state = const AuthSuccess();
       // Fire and forget — don't await, let navigation happen immediately
       ref.read(sessionStatusProvider.notifier).refresh();
-    } catch (e) {
-      state = AuthError(friendlyError(e));
+    } catch (e, st) {
+      state = AuthError(_describeAndReport(e, st, 'create_profile'));
     }
   }
 
@@ -154,6 +155,16 @@ class AuthController extends Notifier<AuthControllerState> {
       state = AuthError(friendlyError(e));
     }
   }
+}
+
+/// Mensagem para o utilizador e, quando nada a reconheceu ("Ocorreu um erro
+/// inesperado"), registo no Crashlytics para se saber a causa real.
+String _describeAndReport(Object e, StackTrace st, String step) {
+  final message = friendlyError(e);
+  if (message == unexpectedErrorMessage) {
+    CrashReporting.recordNonFatal(e, st, reason: 'auth_$step unclassified');
+  }
+  return message;
 }
 
 bool _isEmailNotConfirmed(Object e) {
