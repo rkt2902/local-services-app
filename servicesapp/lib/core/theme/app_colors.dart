@@ -20,11 +20,9 @@ abstract final class AppColors {
   static const Color textSecondary = Color(0xFF5F6B62);
   static const Color divider = Color(0xFFE6EBE7);
 
-  // Detalhe dourado usado na ilustração de onboarding
+  // Detalhe dourado da marca (destaques da página de entrada, fundador).
   static const Color logoAccent = Color(0xFFC8A13B);
 
-  /// Pontos inativos do indicador de páginas do onboarding.
-  static const Color onboardingDotInactive = Color(0xFFD7E5D0);
 
   // Marcas externas, só nos botões "Continuar com Google/Facebook"
   // (as regras de marca de cada um pedem as cores oficiais).

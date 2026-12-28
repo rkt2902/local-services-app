@@ -66,6 +66,13 @@ abstract final class AppLinks {
   static const bool facebookLoginEnabled =
       bool.fromEnvironment('FACEBOOK_LOGIN_ENABLED');
 
+  /// WhatsApp da ProJardim (o mesmo dos flyers e do Instagram), mostrado
+  /// na página de entrada. `SUPPORT_WHATSAPP` no build troca-o.
+  static const String supportWhatsApp = String.fromEnvironment(
+    'SUPPORT_WHATSAPP',
+    defaultValue: '961 651 756',
+  );
+
   /// Prazo de resposta prometido em "Contacto e suporte".
   static const String supportResponseTime = 'Respondemos em 1 dia útil';
 

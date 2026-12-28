@@ -171,8 +171,8 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
   }
 }
 
-/// Na web (PC) deixa arrastar com o rato e o trackpad as listas e o
-/// PageView do onboarding, como no telemóvel se arrasta com o dedo. Por
+/// Na web (PC) deixa arrastar com o rato e o trackpad as listas e os
+/// PageView, como no telemóvel se arrasta com o dedo. Por
 /// defeito o Flutter não aceita arrasto de rato; o resto fica igual.
 class _AppScrollBehavior extends MaterialScrollBehavior {
   const _AppScrollBehavior();

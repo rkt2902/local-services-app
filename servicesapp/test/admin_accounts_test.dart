@@ -134,7 +134,6 @@ void main() {
     String? go(String loc, SessionStatus s) => resolveRedirect(
       location: loc,
       session: s,
-      hasSeenOnboarding: true,
       uri: Uri.parse(loc),
     );
 

@@ -1,7 +1,9 @@
 import '../../features/auth/application/session_provider.dart';
 
 /// Rotas abertas sem sessão (além do cartão público `/w/...`).
-/// Textos legais: nunca mandam para o onboarding.
+/// `/onboarding` já não tem ecrã (a página de entrada `/` substituiu os
+/// slides a 2026-12-28): fica aqui para um link antigo cair em `/` sem
+/// guardar destino.
 const legalRoutes = {'/termos', '/privacidade'};
 
 const publicRoutes = {
@@ -92,8 +94,8 @@ String? safeReturnTarget(String? from, SessionStatus session) {
 /// poder testar (`test/route_guard_test.dart`). `RouterNotifier.redirect`
 /// lê os providers e delega aqui.
 ///
-/// [session] `null` = sessão ainda a carregar. [hasSeenOnboarding] `null` =
-/// flag do onboarding ainda a carregar. `null` no retorno = ficar onde está.
+/// [session] `null` = sessão ainda a carregar. `null` no retorno = ficar
+/// onde está.
 /// [uri] é o endereço completo (com query). Serve para guardar o destino
 /// quando um visitante sem sessão abre uma rota privada (`/?from=...`) e
 /// para lá voltar depois de entrar (ver [safeReturnTarget]). Sem ele, a
@@ -101,7 +103,6 @@ String? safeReturnTarget(String? from, SessionStatus session) {
 String? resolveRedirect({
   required String location,
   required SessionStatus? session,
-  required bool? hasSeenOnboarding,
   Uri? uri,
 }) {
   final loc = location;
@@ -124,12 +125,6 @@ String? resolveRedirect({
 
   final isAuthenticated = session.isAuthenticated;
   final role = session.role;
-
-  // Onboarding: só para visitantes sem sessão, no máximo uma vez.
-  if (!isAuthenticated && !loc.startsWith('/w/')) {
-    if (hasSeenOnboarding == null) return null;
-    if (!hasSeenOnboarding && loc != '/onboarding') return '/onboarding';
-  }
 
   if (!isAuthenticated) {
     if (publicRoutes.contains(loc)) return null;

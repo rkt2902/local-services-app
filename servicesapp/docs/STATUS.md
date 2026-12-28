@@ -31,7 +31,9 @@
 ## O que funciona hoje
 
 ### Conta e entrada
-- Onboarding de 3 slides (sem splash próprio, só o nativo), login, registo com política
+- Página de entrada pública em `/` (desde 2026-12-28, substituiu os 3 slides do
+  onboarding): apresentação, como funciona, Profissionais, planos sem preços,
+  dúvidas e contactos, responsiva (web e apps). Login, registo com política
   de senha (8+, maiúscula, número), escolha de papel, setup do jardineiro.
 - Recuperação de senha por código de 6 dígitos (bypass só em `kDebugMode`).
 - Confirmação de email por código pronta no código; liga-se no Supabase depois do SMTP.

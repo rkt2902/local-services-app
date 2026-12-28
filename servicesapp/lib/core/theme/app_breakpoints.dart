@@ -15,4 +15,9 @@ abstract final class AppBreakpoints {
   /// Largura máxima de qualquer ecrã (design U8). Detalhes e sub-ecrãs
   /// abrem nesta mesma coluna, nunca num segundo painel.
   static const double contentMaxWidth = 720.0;
+
+  /// Página de entrada pública (`/`): é a única que passa de
+  /// [contentMaxWidth], porque é uma página de apresentação com várias
+  /// colunas no PC. Abaixo de [expanded] fica numa só coluna.
+  static const double landingMaxWidth = 1120.0;
 }

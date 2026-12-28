@@ -5,7 +5,7 @@ import 'app_page_transitions.dart';
 import 'route_guard.dart';
 import '../widgets/app_content_width.dart';
 import '../../features/auth/application/session_provider.dart';
-import '../../features/auth/presentation/landing_screen.dart';
+import '../../features/landing/presentation/landing_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/signup_screen.dart';
 import '../../features/auth/presentation/choose_role_screen.dart';
@@ -54,8 +54,6 @@ import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/ratings/presentation/my_ratings_route.dart';
 import '../../features/worker/presentation/worker_setup_screen.dart';
 import '../../features/worker/presentation/worker_fuel_usage_screen.dart';
-import '../../features/onboarding/application/onboarding_providers.dart';
-import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../widgets/app_launch_screen.dart';
 import '../../features/agenda/application/agenda_entry_form.dart';
 import '../../features/agenda/presentation/agenda_entry_detail_screen.dart';
@@ -93,21 +91,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: notifier.redirect,
     routes: [
       GoRoute(path: '/loading', builder: (_, _) => const AppLaunchScreen()),
-      // Fade-through, não shared-axis: chega sempre de /loading (só um
-      // spinner, sem conteúdo real a "avançar de"), nunca de um passo
-      // anterior com sentido de progressão — ver nota no relatório.
-      GoRoute(
-        path: '/onboarding',
-        pageBuilder: (context, state) => buildFadeThroughPage(
-          context,
-          state,
-          const ProJardimOnboardingScreen(),
-        ),
-      ),
-      GoRoute(
-        path: '/',
-        builder: (_, _) => const AppContentWidth(child: LandingScreen()),
-      ),
+      // Os 3 slides do onboarding deram lugar à página de entrada (`/`) a
+      // 2026-12-28. Um link antigo para /onboarding cai lá.
+      GoRoute(path: '/onboarding', redirect: (_, _) => '/'),
+      // Página de entrada pública. Sem AppContentWidth de propósito: é a
+      // única página com várias colunas no PC, e limita-se sozinha a
+      // AppBreakpoints.landingMaxWidth (ver landing_parts.dart). Por isso
+      // também não usa os builders de app_page_transitions.dart (todos
+      // aplicam AppContentWidth); o movimento de entrada é o do próprio
+      // ecrã (AppStaggeredEntrance no topo).
+      GoRoute(path: '/', builder: (_, _) => const LandingScreen()),
       GoRoute(
         path: '/login',
         builder: (_, _) => const AppContentWidth(child: LoginScreen()),
@@ -841,8 +834,6 @@ class RouterNotifier extends ChangeNotifier {
 
   RouterNotifier(this._ref) {
     _ref.listen(sessionStatusProvider, (prev, next) => notifyListeners());
-    // Pre-warm the onboarding flag and react to changes (e.g. after markSeen).
-    _ref.listen(hasSeenOnboardingProvider, (prev, next) => notifyListeners());
   }
 
   String? redirect(BuildContext context, GoRouterState state) {
@@ -850,14 +841,9 @@ class RouterNotifier extends ChangeNotifier {
     final session = sessionAsync.isLoading
         ? null
         : (sessionAsync.asData?.value ?? SessionStatus.unauthenticated);
-    final onboardingAsync = _ref.read(hasSeenOnboardingProvider);
-    final hasSeenOnboarding = onboardingAsync.isLoading
-        ? null
-        : (onboardingAsync.asData?.value ?? false);
     return resolveRedirect(
       location: state.matchedLocation,
       session: session,
-      hasSeenOnboarding: hasSeenOnboarding,
       uri: state.uri,
     );
   }

@@ -24,12 +24,11 @@ const _noRole = SessionStatus(
   workerProfileComplete: false,
 );
 
-String? _go(String loc, SessionStatus? session, {bool? seen = true}) {
+String? _go(String loc, SessionStatus? session) {
   final uri = Uri.parse(loc);
   return resolveRedirect(
     location: uri.path,
     session: session,
-    hasSeenOnboarding: seen,
     uri: uri,
   );
 }
@@ -46,9 +45,8 @@ void main() {
   });
 
   group('painel de administração (/admin)', () {
-    test('sem sessão fica no /admin (é o login), mesmo sem onboarding', () {
+    test('sem sessão fica no /admin (é o login)', () {
       expect(_go('/admin', SessionStatus.unauthenticated), isNull);
-      expect(_go('/admin', SessionStatus.unauthenticated, seen: false), isNull);
     });
 
     test('subpáginas sem sessão voltam à entrada do painel', () {
@@ -83,14 +81,11 @@ void main() {
   group('sem sessão', () {
     const anon = SessionStatus.unauthenticated;
 
-    test('primeira visita vai para o onboarding', () {
-      expect(_go('/', anon, seen: false), '/onboarding');
-      expect(_go('/login', anon, seen: false), '/onboarding');
-      expect(_go('/onboarding', anon, seen: false), isNull);
-    });
-
-    test('flag do onboarding a carregar: espera', () {
-      expect(_go('/', anon, seen: null), isNull);
+    test('primeira visita fica na página de entrada, sem onboarding', () {
+      expect(_go('/', anon), isNull);
+      expect(_go('/login', anon), isNull);
+      // Link antigo: a rota redireciona para '/', sem guardar destino.
+      expect(_go('/onboarding', anon), isNull);
     });
 
     test('rotas públicas abertas', () {
@@ -99,8 +94,7 @@ void main() {
       }
     });
 
-    test('cartão público /w/ abre mesmo sem onboarding visto', () {
-      expect(_go('/w/abc', anon, seen: false), isNull);
+    test('cartão público /w/ abre sem sessão', () {
       expect(_go('/w/abc', anon), isNull);
     });
 
@@ -195,9 +189,6 @@ void main() {
       expect(_go('/choose-role', _noRole), isNull);
     });
 
-    test('ignora o onboarding', () {
-      expect(_go('/choose-role', _noRole, seen: false), isNull);
-    });
   });
 
   group('com sessão mas perfil por carregar (rede)', () {

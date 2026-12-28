@@ -3,22 +3,21 @@
 > Registo de decisões técnicas importantes. Memória entre sessões Browser/Code.
 > Formato: data — decisão — motivo.
 
-## 2026-12-04 — Emails do painel com o desenho ProJardim e convites por situação
+## 2026-12-28 — Página de entrada antes do login substitui o onboarding
 
-- **Decisão (pedido do Henrique):** todos os emails que o painel envia saem com o
-  desenho ProJardim. As respostas da caixa de entrada (`inbox-reply`) passam a usar
-  `brandedReplyHtml` (mesmo aspeto dos emails da conta em `supabase/templates/`, com a
-  mensagem original citada num bloco cinzento). Os convites deixam o modelo "só texto"
-  e passam a 7 modelos, um por situação, todos com topo verde e botão: Fundador,
-  Depois de uma conversa, Recomendado (com "Recomendado por" opcional), Lembrete,
-  Profissional (sem fundador, para depois do lançamento), Cliente e Parceiro (botão
-  para o WhatsApp). A lista está na app (`AdminInviteTemplate.sendable`), na
-  `send-invite` e na BD (`admin_invite_templates()`, 0088). O `founder_invite_plain`
-  fica só para o histórico.
-- **Motivo:** imagem consistente em tudo o que sai de suporte@, e textos certos para
-  cada tipo de pessoa em vez de adaptar o convite de fundador à mão. Nota: o modelo só
-  texto existia para chegar mais vezes à caixa principal; se os convites começarem a
-  cair no Promoções, vale a pena repor uma variante mais leve.
+- **Decisão:** `/` passa a ser uma página de apresentação completa (topo verde com
+  capturas da app, números, áreas, como funciona para clientes e Profissionais,
+  Profissionais, planos sem preços, fundadores, dúvidas, WhatsApp e email, termos),
+  igual na web e nas apps, com várias colunas a partir de 840 px. Os 3 slides do
+  onboarding saíram (código, rota e flag `has_seen_onboarding`); `/onboarding`
+  redireciona para `/`.
+- **Motivo:** a página diz tudo o que os slides diziam e mais. Na web, quem chega
+  por um flyer ou pelo Instagram cai logo no conteúdo, sem passar 3 slides. Ter os
+  dois era repetir a mesma mensagem.
+- **Notas:** os planos vêm de `workerPlanFeatureRows()` (a mesma tabela da folha
+  "Plano"). As 4 áreas (jardim, terrenos, agricultura, floresta) são texto de
+  apresentação, porque `service_types` só se lê com sessão; o catálogo continua em
+  `serviceTypesProvider`. WhatsApp em `AppLinks.supportWhatsApp` (`SUPPORT_WHATSAPP`).
 
 ## 2026-11-28 — Caixa de entrada de email no painel
 
